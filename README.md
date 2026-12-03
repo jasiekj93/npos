@@ -22,7 +22,8 @@ declares `npos::sys::fs::api`.
 | `npos-console` | `npos::console` | Terminal task (line editing, history, logs), programs (`cat`, `echo`, `ls`, ...) and text utilities |
 | `npos-mdlwr` | `npos::mdlwr` | Middleware: services doing `cp`/`mv`/`rm` like operations and the file hash on top of the `fs` and `dev` messages (`mdlwr/fs`, `mdlwr/dev`) and the terminal programs `cp`, `mv`, `rm`, `sha256sum` built on them (`mdlwr/console/program`) |
 | `npos-driver-emulator` | `npos::driver::emulator` | HAL implementations for running on a PC |
-| `npos` | `npos` | The old, monolithic version, still built for code that is not moved yet. `npos/libnpos/Version.hpp` holds the version of the whole system |
+
+The version of the whole system is in `npos/libnpos/Version.hpp` (`npos::VERSION`), outside of the libraries.
 
 Dependencies, from the application side:
 
