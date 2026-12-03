@@ -21,6 +21,7 @@ external_dir := $(project_dir)/external
 cxx_sources :=  \
 $(wildcard libnpos/sys/dev/*.cpp) \
 $(wildcard libnpos/sys/fs/*.cpp) \
+$(wildcard libnpos/sys/log/*.cpp) \
 
 # c_sources := \
 

@@ -19,6 +19,8 @@ $(wildcard dev/msg/*.cpp) \
 $(wildcard fs/*.cpp) \
 $(wildcard fs/msg/dir/*.cpp) \
 $(wildcard fs/msg/file/*.cpp) \
+$(wildcard log/*.cpp) \
+$(wildcard log/msg/*.cpp) \
 
 # Includes
 cxx_includes := \
