@@ -44,6 +44,7 @@ examples/cli-mdlwr \
 library_names = \
 npos \
 npos-kernel \
+npos-sys \
 npos-mdlwr \
 npos-emulator \
 
@@ -57,5 +58,6 @@ include $(make_dir)/Main.mk
 # Enter the internal library or program dependencies (by directory name)
 # 	E.g.: if libproject-a depends on libproject-b write the line above:
 #	libproject-a: libproject-b
+npos-sys: npos-kernel
 
 # Custom targets
