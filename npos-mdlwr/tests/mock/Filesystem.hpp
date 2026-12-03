@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cstring>
 
-#include <libnpos/fs/Api.hpp>
+#include <libnpos/sys/fs/Api.hpp>
 #include <libnpos/mdlwr/fs/msg/file/Copy.hpp>
 
 #include "mock/RecordingApi.hpp"
@@ -20,7 +20,7 @@ namespace mock
     class Filesystem
     {
     public:
-        Filesystem(npos::ipc::Service& service, RecordingApi& api)
+        Filesystem(npos::kernel::ipc::Service& service, RecordingApi& api)
             : service(service)
             , api(api)
         {
@@ -29,90 +29,90 @@ namespace mock
         bool hasRequest() const { return not api.sent.empty(); }
 
         // Pops the oldest request the service sent.
-        npos::ipc::Message take()
+        npos::kernel::ipc::Message take()
         {
             auto message = api.sent.front();
             api.sent.erase(api.sent.begin());
             return message;
         }
 
-        npos::ipc::Message::Type nextType() const { return api.sent.front().type; }
+        npos::kernel::ipc::Message::Type nextType() const { return api.sent.front().type; }
 
-        npos::ipc::Oid nextRecipient() const { return api.sent.front().recipient; }
+        npos::kernel::ipc::Oid nextRecipient() const { return api.sent.front().recipient; }
 
         // The path of the oldest request, which carries it in the input.
         const char* nextPath() const { return reinterpret_cast<const char*>(api.sent.front().input.data); }
 
-        void answerStat(npos::fs::msg::Status status, npos::fs::Info::Type type = npos::fs::Info::FILE)
+        void answerStat(npos::sys::fs::msg::Status status, npos::sys::fs::Info::Type type = npos::sys::fs::Info::FILE)
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::Stat&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::Stat&>(message);
             response.getEntry().type = type;
             response.setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerOpen(npos::fs::msg::Status status, size_t size = 0, npos::ipc::Oid opened = { 5, 0 })
+        void answerOpen(npos::sys::fs::msg::Status status, size_t size = 0, npos::kernel::ipc::Oid opened = { 5, 0 })
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::file::Open&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::file::Open&>(message);
             response.setStatus(status).setOpened(opened).setSize(size);
             service.handleResponse(message);
         }
 
-        void answerClose(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerClose(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::file::Close&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::file::Close&>(message);
             response.setStatus(status);
             service.handleResponse(message);
         }
 
         // Fills the buffer of the request with the data, but not with more than the buffer takes.
-        void answerRead(const char* data, npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerRead(const char* data, npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::file::Read&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::file::Read&>(message);
             auto length = std::min(std::strlen(data), message.output.size);
             std::memcpy(message.output.data, data, length);
             response.setOutputLength(length).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerWrite(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS, size_t length = SIZE_MAX)
+        void answerWrite(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS, size_t length = SIZE_MAX)
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::file::Write&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::file::Write&>(message);
             response.setOutputLength(std::min(length, message.input.size)).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerFileRemove(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerFileRemove(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::file::Remove&>(message).setStatus(status);
+            reinterpret_cast<npos::sys::fs::msg::file::Remove&>(message).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerRename(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerRename(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::Rename&>(message).setStatus(status);
+            reinterpret_cast<npos::sys::fs::msg::Rename&>(message).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerDirOpen(npos::fs::msg::Status status, npos::ipc::Oid opened = { 5, 1 })
+        void answerDirOpen(npos::sys::fs::msg::Status status, npos::kernel::ipc::Oid opened = { 5, 1 })
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::dir::Open&>(message).setStatus(status).setOpened(opened);
+            reinterpret_cast<npos::sys::fs::msg::dir::Open&>(message).setStatus(status).setOpened(opened);
             service.handleResponse(message);
         }
 
-        void answerDirRead(npos::fs::msg::Status status, npos::fs::Info::Type type = npos::fs::Info::FILE,
+        void answerDirRead(npos::sys::fs::msg::Status status, npos::sys::fs::Info::Type type = npos::sys::fs::Info::FILE,
             const char* name = "")
         {
             auto message = take();
-            auto& response = reinterpret_cast<npos::fs::msg::dir::Read&>(message);
+            auto& response = reinterpret_cast<npos::sys::fs::msg::dir::Read&>(message);
             response.getEntry().type = type;
             std::strncpy(response.getEntry().name, name, sizeof(response.getEntry().name) - 1);
             response.setStatus(status);
@@ -121,27 +121,27 @@ namespace mock
 
         void answerEndOfDirectory()
         {
-            answerDirRead(npos::fs::msg::Status::END_OF_DIRECTORY);
+            answerDirRead(npos::sys::fs::msg::Status::END_OF_DIRECTORY);
         }
 
-        void answerDirClose(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerDirClose(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::dir::Close&>(message).setStatus(status);
+            reinterpret_cast<npos::sys::fs::msg::dir::Close&>(message).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerDirMake(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerDirMake(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::dir::Make&>(message).setStatus(status);
+            reinterpret_cast<npos::sys::fs::msg::dir::Make&>(message).setStatus(status);
             service.handleResponse(message);
         }
 
-        void answerDirRemove(npos::fs::msg::Status status = npos::fs::msg::Status::SUCCESS)
+        void answerDirRemove(npos::sys::fs::msg::Status status = npos::sys::fs::msg::Status::SUCCESS)
         {
             auto message = take();
-            reinterpret_cast<npos::fs::msg::dir::Remove&>(message).setStatus(status);
+            reinterpret_cast<npos::sys::fs::msg::dir::Remove&>(message).setStatus(status);
             service.handleResponse(message);
         }
 
@@ -165,7 +165,7 @@ namespace mock
             service.handleResponse(message);
         }
 
-        npos::ipc::Service& service;
+        npos::kernel::ipc::Service& service;
         RecordingApi& api;
     };
 }

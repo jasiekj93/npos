@@ -14,7 +14,7 @@
 
 namespace npos::mdlwr::fs::msg::file
 {
-    struct Read : public npos::ipc::Message
+    struct Read : public npos::kernel::ipc::Message
     {
         Read(etl::string_view pathToFile, etl::span<uint8_t> output)
         {
@@ -36,12 +36,12 @@ namespace npos::mdlwr::fs::msg::file
             return etl::span<uint8_t>(this->output.data, this->output.size);
         }
 
-        ipc::Message::Output::ReadWrite::Length getOutputLength() const
+        kernel::ipc::Message::Output::ReadWrite::Length getOutputLength() const
         {
             return this->output.readWrite.length;
         }
 
-        Read& setOutputLength(ipc::Message::Output::ReadWrite::Length length)
+        Read& setOutputLength(kernel::ipc::Message::Output::ReadWrite::Length length)
         {
             this->output.readWrite.length = length;
             return *this;
@@ -54,7 +54,7 @@ namespace npos::mdlwr::fs::msg::file
 
         Read& setStatus(msg::Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
     };

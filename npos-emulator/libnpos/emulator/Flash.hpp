@@ -9,11 +9,11 @@
 #include <iostream>
 #include <array>
 
-#include <libnpos/fs/hal/Flash.hpp>
+#include <libnpos/littlefs/hal/Flash.hpp>
 
 namespace npos::emulator
 {
-    class Flash : public npos::fs::hal::Flash
+    class Flash : public npos::littlefs::hal::Flash
     {
     public:
         static constexpr size_t FLASH_SIZE = 512 * 1024;

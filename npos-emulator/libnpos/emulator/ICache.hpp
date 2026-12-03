@@ -7,11 +7,11 @@
  */
 #include <iostream>
 
-#include <libnpos/fs/hal/ICache.hpp>
+#include <libnpos/littlefs/hal/ICache.hpp>
 
 namespace npos::emulator
 {
-    class ICache : public npos::fs::hal::ICache
+    class ICache : public npos::littlefs::hal::ICache
     {
     public:
         explicit ICache(bool verbose = false) : verbose(verbose) {}

@@ -9,12 +9,12 @@
 #include <cstring>
 #include <iostream>
 
-#include <libnpos/dev/hal/Uart.hpp>
+#include <libnpos/driver/hal/Uart.hpp>
 
 namespace npos::emulator
 {
     // Polling uart that accepts everything it is given and receives zeros.
-    class UartPolling : public npos::dev::hal::UartPolling
+    class UartPolling : public npos::driver::hal::UartPolling
     {
     public:
         explicit UartPolling(bool verbose = false) : verbose(verbose) {}

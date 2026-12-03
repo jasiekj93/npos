@@ -13,7 +13,7 @@
 
 namespace npos::mdlwr::fs::msg::dir
 {
-    struct Move : public ipc::Message
+    struct Move : public kernel::ipc::Message
     {
         Move(etl::string_view oldPath, etl::string_view newPath)
         {
@@ -41,7 +41,7 @@ namespace npos::mdlwr::fs::msg::dir
 
         Move& setStatus(msg::Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
     };

@@ -8,11 +8,11 @@
 
 #include <iostream>
 
-#include <libnpos/dev/hal/Power.hpp>
+#include <libnpos/driver/hal/Power.hpp>
 
 namespace npos::emulator
 {
-    class Power : public npos::dev::hal::Power
+    class Power : public npos::driver::hal::Power
     {
     public:
         explicit Power(bool verbose = false) : verbose(verbose) {}

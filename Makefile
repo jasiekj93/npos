@@ -65,6 +65,7 @@ npos-sys: npos-kernel
 npos-console: npos-sys npos-kernel
 npos-littlefs: npos-sys npos-kernel
 npos-driver: npos-sys npos-kernel
-npos-mdlwr: npos-sys npos-kernel
+npos-mdlwr: npos-console npos-littlefs npos-driver npos-sys npos-kernel
+npos-emulator: npos-driver npos-littlefs npos-sys npos-kernel
 
 # Custom targets

@@ -10,7 +10,7 @@
 
 namespace npos::mdlwr::dev::msg 
 {
-    enum Type : ipc::Message::Type
+    enum Type : kernel::ipc::Message::Type
     {
         FILE_HASH = mdlwr::fs::msg::Type::UNUSED,
 

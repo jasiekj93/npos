@@ -6,7 +6,7 @@
  * @date 18-11-2026
  */
 
-#include <libnpos/ipc/Message.hpp>
+#include <libnpos/kernel/ipc/Message.hpp>
 #include <libnpos/mdlwr/dev/msg/FileHash.hpp>
 #include <libnpos/mdlwr/fs/msg/Status.hpp>
 
@@ -15,9 +15,9 @@ namespace npos::mdlwr::cli::utils::text
     inline const char* describe(mdlwr::fs::msg::Status status)
     {
         // Nobody serves the request: the bus or the service task answers with its own status.
-        if(status == npos::ipc::Message::STATUS_MESSAGE_NOT_SUPPORTED or
-            status == npos::ipc::Message::STATUS_PORT_NOT_FOUND or
-            status == npos::ipc::Message::STATUS_SERVICE_NOT_FOUND)
+        if(status == npos::kernel::ipc::Message::STATUS_MESSAGE_NOT_SUPPORTED or
+            status == npos::kernel::ipc::Message::STATUS_PORT_NOT_FOUND or
+            status == npos::kernel::ipc::Message::STATUS_SERVICE_NOT_FOUND)
         {
             return "service not available";
         }
@@ -44,9 +44,9 @@ namespace npos::mdlwr::cli::utils::text
         using Status = mdlwr::dev::msg::FileHash;
 
         // Nobody serves the request: the bus or the service task answers with its own status.
-        if(status == npos::ipc::Message::STATUS_MESSAGE_NOT_SUPPORTED or
-            status == npos::ipc::Message::STATUS_PORT_NOT_FOUND or
-            status == npos::ipc::Message::STATUS_SERVICE_NOT_FOUND)
+        if(status == npos::kernel::ipc::Message::STATUS_MESSAGE_NOT_SUPPORTED or
+            status == npos::kernel::ipc::Message::STATUS_PORT_NOT_FOUND or
+            status == npos::kernel::ipc::Message::STATUS_SERVICE_NOT_FOUND)
         {
             return "service not available";
         }

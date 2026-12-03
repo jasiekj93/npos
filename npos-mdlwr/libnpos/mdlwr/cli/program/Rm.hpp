@@ -23,18 +23,18 @@ namespace npos::mdlwr::cli::program
         {
         }
 
-        void handleResponse(npos::ipc::Message& message) override
+        void handleResponse(npos::kernel::ipc::Message& message) override
         {
-            if(state == State::CHECKING and message.type == npos::fs::msg::Type::STAT)
-                return onChecked(static_cast<npos::fs::msg::Stat&>(message).getStatus());
+            if(state == State::CHECKING and message.type == npos::sys::fs::msg::Type::STAT)
+                return onChecked(static_cast<npos::sys::fs::msg::Stat&>(message).getStatus());
 
             if(state != State::REMOVING)
                 return;
 
-            if(message.type == npos::fs::msg::Type::FILE_REMOVE)
+            if(message.type == npos::sys::fs::msg::Type::FILE_REMOVE)
             {
-                auto status = static_cast<npos::fs::msg::file::Remove&>(message).getStatus();
-                onRemoved(npos::cli::utils::text::describe(status), status == npos::fs::msg::Status::SUCCESS);
+                auto status = static_cast<npos::sys::fs::msg::file::Remove&>(message).getStatus();
+                onRemoved(npos::console::utils::text::describe(status), status == npos::sys::fs::msg::Status::SUCCESS);
             }
             else if(message.type == mdlwr::fs::msg::Type::DIR_REMOVE)
             {
@@ -78,12 +78,12 @@ namespace npos::mdlwr::cli::program
             finish();
         }
 
-        void onChecked(npos::fs::msg::Status status)
+        void onChecked(npos::sys::fs::msg::Status status)
         {
-            if(status != npos::fs::msg::Status::SUCCESS)
+            if(status != npos::sys::fs::msg::Status::SUCCESS)
             {
-                if(not (force and status == npos::fs::msg::Status::NO_DIR_ENTRY))
-                    error("cannot remove", operand, {}, npos::cli::utils::text::describe(status));
+                if(not (force and status == npos::sys::fs::msg::Status::NO_DIR_ENTRY))
+                    error("cannot remove", operand, {}, npos::console::utils::text::describe(status));
 
                 return next();
             }
@@ -91,8 +91,8 @@ namespace npos::mdlwr::cli::program
             auto view = etl::string_view(path.c_str(), path.size());
             state = State::REMOVING;
 
-            if(info.type != npos::fs::Info::DIRECTORY)
-                return npos::fs::api::file::remove(*this, view);
+            if(info.type != npos::sys::fs::Info::DIRECTORY)
+                return npos::sys::fs::api::file::remove(*this, view);
 
             if(not recursive)
             {

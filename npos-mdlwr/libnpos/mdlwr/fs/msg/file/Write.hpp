@@ -14,7 +14,7 @@
 
 namespace npos::mdlwr::fs::msg::file
 {
-    struct Write : public npos::ipc::Message
+    struct Write : public npos::kernel::ipc::Message
     {
         Write(etl::string_view pathToFile, etl::span<const uint8_t> input, bool append)
         {
@@ -48,7 +48,7 @@ namespace npos::mdlwr::fs::msg::file
 
         Write& setStatus(msg::Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
     };

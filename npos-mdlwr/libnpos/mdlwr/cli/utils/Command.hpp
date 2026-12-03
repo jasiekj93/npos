@@ -9,10 +9,10 @@
 #include <etl/string.h>
 #include <etl/string_view.h>
 
-#include <libnpos/cli/Program.hpp>
-#include <libnpos/cli/utils/Text.hpp>
-#include <libnpos/fs/Api.hpp>
-#include <libnpos/fs/Info.hpp>
+#include <libnpos/console/Program.hpp>
+#include <libnpos/console/utils/Text.hpp>
+#include <libnpos/sys/fs/Api.hpp>
+#include <libnpos/sys/fs/Info.hpp>
 #include <libnpos/mdlwr/cli/utils/Text.hpp>
 
 namespace npos::mdlwr::cli::utils
@@ -23,12 +23,12 @@ namespace npos::mdlwr::cli::utils
     //
     // The programs send their requests without a recipient, so the services of the middleware are found
     // by the type of the request. They have to run in another task than the terminal.
-    class Command : public npos::cli::Program
+    class Command : public npos::console::Program
     {
     public:
         static constexpr size_t ARGUMENTS_SIZE = 128;
 
-        using Path = etl::string<npos::cli::utils::text::MAX_PATH>;
+        using Path = etl::string<npos::console::utils::text::MAX_PATH>;
 
         void start(Host& terminal, etl::string_view arguments) override
         {
@@ -84,17 +84,17 @@ namespace npos::mdlwr::cli::utils
         // Cuts the next operand off the arguments, empty when there are no more.
         etl::string_view nextOperand()
         {
-            return npos::cli::utils::text::token(rest);
+            return npos::console::utils::text::token(rest);
         }
 
         bool resolve(etl::string_view operand, Path& path)
         {
-            return npos::cli::utils::text::resolve(host->getWorkingDirectory(), operand, path);
+            return npos::console::utils::text::resolve(host->getWorkingDirectory(), operand, path);
         }
 
         void stat(const Path& path)
         {
-            npos::fs::api::stat(*this, etl::string_view(path.c_str(), path.size()), info);
+            npos::sys::fs::api::stat(*this, etl::string_view(path.c_str(), path.size()), info);
         }
 
         // Prints `name: action 'first'[ to 'second']: reason` and remembers that the program failed.
@@ -126,7 +126,7 @@ namespace npos::mdlwr::cli::utils
         bool force = false;
         size_t operands = 0;
         etl::string_view lastOperand;
-        npos::fs::Info info;
+        npos::sys::fs::Info info;
 
     private:
         // Leading words starting with '-' are options, "--" ends them.
@@ -135,7 +135,7 @@ namespace npos::mdlwr::cli::utils
             while(true)
             {
                 auto next = rest;
-                auto word = npos::cli::utils::text::token(next);
+                auto word = npos::console::utils::text::token(next);
 
                 if(word.size() < 2 or word.front() != '-')
                     return true;
@@ -178,8 +178,8 @@ namespace npos::mdlwr::cli::utils
             auto probe = rest;
             operands = 0;
 
-            for(auto word = npos::cli::utils::text::token(probe); not word.empty();
-                word = npos::cli::utils::text::token(probe))
+            for(auto word = npos::console::utils::text::token(probe); not word.empty();
+                word = npos::console::utils::text::token(probe))
             {
                 operands++;
                 lastOperand = word;

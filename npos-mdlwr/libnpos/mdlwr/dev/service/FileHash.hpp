@@ -9,30 +9,30 @@
 #include <etl/span.h>
 #include <etl/string_view.h>
 
-#include <libnpos/ipc/Service.hpp>
-#include <libnpos/ipc/MessageStore.hpp>
+#include <libnpos/kernel/ipc/Service.hpp>
+#include <libnpos/kernel/ipc/MessageStore.hpp>
 
-#include <libnpos/dev/Api.hpp>
-#include <libnpos/fs/Api.hpp>
+#include <libnpos/sys/dev/Api.hpp>
+#include <libnpos/sys/fs/Api.hpp>
 #include <libnpos/mdlwr/dev/Api.hpp>
 #include <libnpos/mdlwr/fs/utils/Path.hpp>
 
 namespace npos::mdlwr::dev::service
 {
-    class FileHash : public ipc::Service
+    class FileHash : public kernel::ipc::Service
     {
     public:
         static constexpr size_t HASH_SIZE = 32;
 
         FileHash(Api& api, etl::string_view hashName, etl::span<uint8_t> buffer)
-            : ipc::Service(api)
+            : kernel::ipc::Service(api)
             , hashName(hashName)
             , buffer(buffer) 
             , currentRequest(*this)
         {
         }
 
-        void handleRequest(ipc::Message& message) override
+        void handleRequest(kernel::ipc::Message& message) override
         {
             auto& request = static_cast<npos::mdlwr::dev::msg::FileHash&>(message);
 
@@ -43,65 +43,65 @@ namespace npos::mdlwr::dev::service
                 return api.respond(request.setStatus(msg::FileHash::Status::BUFFER_TOO_SMALL));
 
             currentRequest.store(request);
-            hash = file = ipc::NULL_OID;
+            hash = file = kernel::ipc::NULL_OID;
             result = msg::FileHash::Status::SUCCESS;
             openingDevice = false;
             lastChunk = false;
 
-            npos::fs::api::stat(*this, request.getPath(), info);
+            npos::sys::fs::api::stat(*this, request.getPath(), info);
         }
 
-        void handleResponse(ipc::Message& message) override
+        void handleResponse(kernel::ipc::Message& message) override
         {
             switch(message.type)
             {
-            case npos::fs::msg::Type::STAT:
-                return onStat(static_cast<npos::fs::msg::Stat&>(message));
-            case npos::dev::msg::Type::TIMER:
-                return onTimer(static_cast<npos::dev::msg::Timer&>(message));
-            case npos::dev::msg::Type::OPEN:
-                return onDeviceOpen(static_cast<npos::dev::msg::Open&>(message));
-            case npos::fs::msg::Type::FILE_OPEN:
-                return onFileOpen(static_cast<npos::fs::msg::file::Open&>(message));
-            case npos::fs::msg::Type::FILE_READ:
-                return onFileRead(static_cast<npos::fs::msg::file::Read&>(message));
-            case npos::dev::msg::Type::HASH:
-                return onHash(static_cast<npos::dev::msg::Hash&>(message));
-            case npos::fs::msg::Type::FILE_CLOSE:
-                return onFileClose(static_cast<npos::fs::msg::file::Close&>(message));
-            case npos::dev::msg::Type::CLOSE:
-                return onDeviceClose(static_cast<npos::dev::msg::Close&>(message));
+            case npos::sys::fs::msg::Type::STAT:
+                return onStat(static_cast<npos::sys::fs::msg::Stat&>(message));
+            case npos::sys::dev::msg::Type::TIMER:
+                return onTimer(static_cast<npos::sys::dev::msg::Timer&>(message));
+            case npos::sys::dev::msg::Type::OPEN:
+                return onDeviceOpen(static_cast<npos::sys::dev::msg::Open&>(message));
+            case npos::sys::fs::msg::Type::FILE_OPEN:
+                return onFileOpen(static_cast<npos::sys::fs::msg::file::Open&>(message));
+            case npos::sys::fs::msg::Type::FILE_READ:
+                return onFileRead(static_cast<npos::sys::fs::msg::file::Read&>(message));
+            case npos::sys::dev::msg::Type::HASH:
+                return onHash(static_cast<npos::sys::dev::msg::Hash&>(message));
+            case npos::sys::fs::msg::Type::FILE_CLOSE:
+                return onFileClose(static_cast<npos::sys::fs::msg::file::Close&>(message));
+            case npos::sys::dev::msg::Type::CLOSE:
+                return onDeviceClose(static_cast<npos::sys::dev::msg::Close&>(message));
             }
         }
 
-        bool acceptsRequest(ipc::Message::Type type) const override
+        bool acceptsRequest(kernel::ipc::Message::Type type) const override
         {
             return type == msg::Type::FILE_HASH;
         }
 
     protected:
-        void onStat(npos::fs::msg::Stat& response)
+        void onStat(npos::sys::fs::msg::Stat& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
-                if(info.type == npos::fs::Info::Type::DIRECTORY)
+                if(info.type == npos::sys::fs::Info::Type::DIRECTORY)
                     return fail(msg::FileHash::Status::IS_A_DIRECTORY);
 
                 openingDevice = true;
-                npos::dev::api::open(*this, hashName);
-                npos::dev::api::timerRegister(*this, npos::dev::msg::Timer::Mode::SINGLE_SHOT, 1000);
+                npos::sys::dev::api::open(*this, hashName);
+                npos::sys::dev::api::timerRegister(*this, npos::sys::dev::msg::Timer::Mode::SINGLE_SHOT, 1000);
                 timers++;
             }
-            else if(response.getStatus() == npos::fs::msg::Status::NO_DIR_ENTRY)
+            else if(response.getStatus() == npos::sys::fs::msg::Status::NO_DIR_ENTRY)
                 fail(msg::FileHash::Status::FILE_NOT_FOUND);
             else
                 fail(msg::FileHash::Status::DEVICE_ERROR);
         }
 
-        void onTimer(npos::dev::msg::Timer& response)
+        void onTimer(npos::sys::dev::msg::Timer& response)
         {
             // A timer cannot be called off, so the ones of the earlier requests also come. Only the last one counts.
             if(timers > 0)
@@ -112,37 +112,37 @@ namespace npos::mdlwr::dev::service
 
             openingDevice = false;
 
-            if(response.getStatus() != npos::dev::msg::Timer::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::dev::msg::Timer::Status::SUCCESS)
                 return fail(msg::FileHash::Status::DEVICE_ERROR);
 
             fail(msg::FileHash::Status::HASH_NOT_FOUND);
         }
 
-        void onDeviceOpen(npos::dev::msg::Open& response)
+        void onDeviceOpen(npos::sys::dev::msg::Open& response)
         {
             if(not currentRequest.hasValue() or not openingDevice)
                 return;
 
             openingDevice = false;
 
-            if(response.getStatus() == npos::dev::msg::Open::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::dev::msg::Open::Status::SUCCESS)
             {
                 hash = response.getOpened();
                 auto* request = currentRequest.get();
-                npos::fs::api::file::open(*this, request->getPath(), npos::fs::Flags::READ_ONLY);
+                npos::sys::fs::api::file::open(*this, request->getPath(), npos::sys::fs::Flags::READ_ONLY);
             }
-            else if(response.getStatus() == npos::dev::msg::Open::Status::LOCKED)
+            else if(response.getStatus() == npos::sys::dev::msg::Open::Status::LOCKED)
                 fail(msg::FileHash::Status::HASH_BUSY);
             else
                 fail(msg::FileHash::Status::DEVICE_ERROR);
         }
 
-        void onFileOpen(npos::fs::msg::file::Open& response)
+        void onFileOpen(npos::sys::fs::msg::file::Open& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(msg::FileHash::Status::DEVICE_ERROR);
 
             file = response.getOpened();
@@ -151,12 +151,12 @@ namespace npos::mdlwr::dev::service
             readNext();
         }
 
-        void onFileRead(npos::fs::msg::file::Read& response)
+        void onFileRead(npos::sys::fs::msg::file::Read& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(msg::FileHash::Status::DEVICE_ERROR);
 
             // A file that got shorter in the meantime ends with what was read.
@@ -169,18 +169,18 @@ namespace npos::mdlwr::dev::service
             if(lastChunk)
             {
                 auto* request = const_cast<msg::FileHash*>(currentRequest.get());
-                npos::dev::api::hashAccumulateEnd(*this, hash, data, request->getOutputBuffer().first(HASH_SIZE));
+                npos::sys::dev::api::hashAccumulateEnd(*this, hash, data, request->getOutputBuffer().first(HASH_SIZE));
             }
             else
-                npos::dev::api::hashAccumulate(*this, hash, data);
+                npos::sys::dev::api::hashAccumulate(*this, hash, data);
         }
 
-        void onHash(npos::dev::msg::Hash& response)
+        void onHash(npos::sys::dev::msg::Hash& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            if(response.getStatus() != npos::dev::msg::Hash::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::dev::msg::Hash::Status::SUCCESS)
                 return fail(msg::FileHash::Status::DEVICE_ERROR);
 
             if(lastChunk)
@@ -189,38 +189,38 @@ namespace npos::mdlwr::dev::service
                 readNext();
         }
 
-        void onFileClose(npos::fs::msg::file::Close& response)
+        void onFileClose(npos::sys::fs::msg::file::Close& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            file = ipc::NULL_OID;
+            file = kernel::ipc::NULL_OID;
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 keepFailure(msg::FileHash::Status::DEVICE_ERROR);
 
-            if(hash == ipc::NULL_OID)
+            if(hash == kernel::ipc::NULL_OID)
                 respond();
         }
 
-        void onDeviceClose(npos::dev::msg::Close& response)
+        void onDeviceClose(npos::sys::dev::msg::Close& response)
         {
             if(not currentRequest.hasValue())
                 return;
 
-            hash = ipc::NULL_OID;
+            hash = kernel::ipc::NULL_OID;
 
-            if(response.getStatus() != npos::dev::msg::Close::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::dev::msg::Close::Status::SUCCESS)
                 keepFailure(msg::FileHash::Status::DEVICE_ERROR);
 
-            if(file == ipc::NULL_OID)
+            if(file == kernel::ipc::NULL_OID)
                 respond();
         }
 
         void readNext()
         {
             readSize = etl::min(remaining, buffer.size());
-            npos::fs::api::file::read(*this, file, readSize, buffer);
+            npos::sys::fs::api::file::read(*this, file, readSize, buffer);
         }
 
         // Ends the request with the status, but only after the file and the device are closed.
@@ -233,14 +233,14 @@ namespace npos::mdlwr::dev::service
         // The closes are sent together, the request is answered when both of them are done.
         void closeResources()
         {
-            if(file == ipc::NULL_OID and hash == ipc::NULL_OID)
+            if(file == kernel::ipc::NULL_OID and hash == kernel::ipc::NULL_OID)
                 return respond();
 
-            if(file != ipc::NULL_OID)
-                npos::fs::api::file::close(*this, file);
+            if(file != kernel::ipc::NULL_OID)
+                npos::sys::fs::api::file::close(*this, file);
 
-            if(hash != ipc::NULL_OID)
-                npos::dev::api::close(*this, hash);
+            if(hash != kernel::ipc::NULL_OID)
+                npos::sys::dev::api::close(*this, hash);
         }
 
         void keepFailure(msg::FileHash::Status status)
@@ -258,11 +258,11 @@ namespace npos::mdlwr::dev::service
     private:
         etl::string_view hashName;
         etl::span<uint8_t> buffer;
-        ipc::Oid hash = ipc::NULL_OID;
-        ipc::MessageStore<msg::FileHash> currentRequest;
-        npos::fs::Info info;
+        kernel::ipc::Oid hash = kernel::ipc::NULL_OID;
+        kernel::ipc::MessageStore<msg::FileHash> currentRequest;
+        npos::sys::fs::Info info;
         size_t remaining = 0;
-        ipc::Oid file = ipc::NULL_OID;
+        kernel::ipc::Oid file = kernel::ipc::NULL_OID;
         size_t readSize = 0;
         size_t chunkSize = 0;
         size_t timers = 0;

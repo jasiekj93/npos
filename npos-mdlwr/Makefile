@@ -28,7 +28,11 @@ $(wildcard libnpos-mdlwr/*.cpp) \
 # Includes
 cxx_includes := \
 -I. \
--I$(project_dir)/npos \
+-I$(project_dir)/npos-kernel \
+-I$(project_dir)/npos-sys \
+-I$(project_dir)/npos-console \
+-I$(project_dir)/npos-driver \
+-I$(project_dir)/npos-littlefs \
 
 # Defines
 cxx_defs := \
@@ -45,6 +49,10 @@ littlefs/littlefs \
 
 # 	for testing purpose - use only PC 32-bit version
 export external_library_flags = \
+-lnpos-console \
+-lnpos-littlefs \
+-lnpos-sys \
+-lnpos-kernel \
 -llittlefs \
 
 # 	for testing purposes - use only PC 32-bit version

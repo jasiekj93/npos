@@ -4,16 +4,16 @@
 
 namespace
 {
-    class TestInterruptHandler : public npos::dev::hal::InterruptHandler
+    class TestInterruptHandler : public npos::driver::hal::InterruptHandler
     {
     public:
-        void handleInterrupt(const npos::dev::hal::Interrupt& interrupt) override
+        void handleInterrupt(const npos::driver::hal::Interrupt& interrupt) override
         {
             lastInterrupt = interrupt;
             ++interruptCount;
         }
 
-        npos::dev::hal::Interrupt lastInterrupt{};
+        npos::driver::hal::Interrupt lastInterrupt{};
         size_t interruptCount = 0;
     };
 }
@@ -44,9 +44,9 @@ TEST(InterconnectUart, TransmitCompletesBothEndpointsPendingRead)
     CHECK_TRUE(first.transmitIt(sent, sizeof(sent)));
 
     CHECK_EQUAL(1, firstHandler.interruptCount);
-    CHECK_EQUAL(npos::dev::hal::UartInterrupt::Event::TRANSMIT_COMPLETE, firstHandler.lastInterrupt.code);
+    CHECK_EQUAL(npos::driver::hal::UartInterrupt::Event::TRANSMIT_COMPLETE, firstHandler.lastInterrupt.code);
     CHECK_EQUAL(1, secondHandler.interruptCount);
-    CHECK_EQUAL(npos::dev::hal::UartInterrupt::Event::RECEIVE_COMPLETE, secondHandler.lastInterrupt.code);
+    CHECK_EQUAL(npos::driver::hal::UartInterrupt::Event::RECEIVE_COMPLETE, secondHandler.lastInterrupt.code);
     CHECK_EQUAL(1, received[0]);
     CHECK_EQUAL(2, received[1]);
     CHECK_EQUAL(3, received[2]);
@@ -81,8 +81,8 @@ TEST(InterconnectUart, ConnectsBothDirections)
     CHECK_TRUE(second.transmitIt(&sent, 1));
 
     CHECK_EQUAL(sent, received);
-    CHECK_EQUAL(npos::dev::hal::UartInterrupt::Event::RECEIVE_COMPLETE, firstHandler.lastInterrupt.code);
-    CHECK_EQUAL(npos::dev::hal::UartInterrupt::Event::TRANSMIT_COMPLETE, secondHandler.lastInterrupt.code);
+    CHECK_EQUAL(npos::driver::hal::UartInterrupt::Event::RECEIVE_COMPLETE, firstHandler.lastInterrupt.code);
+    CHECK_EQUAL(npos::driver::hal::UartInterrupt::Event::TRANSMIT_COMPLETE, secondHandler.lastInterrupt.code);
 }
 
 TEST(InterconnectUart, TransmitFailsWithoutConnectedInitializedPeer)

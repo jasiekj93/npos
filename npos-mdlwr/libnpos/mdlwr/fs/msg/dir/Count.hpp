@@ -13,7 +13,7 @@
 
 namespace npos::mdlwr::fs::msg::dir
 {
-    struct Count : public ipc::Message
+    struct Count : public kernel::ipc::Message
     {
         Count(etl::string_view path)
         {
@@ -34,7 +34,7 @@ namespace npos::mdlwr::fs::msg::dir
 
         Count& setStatus(msg::Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
 
@@ -45,7 +45,7 @@ namespace npos::mdlwr::fs::msg::dir
 
         Count& setCount(uint32_t count)
         {
-            this->output.attributes.value = static_cast<ipc::Message::Output::Attributes::Value>(count);
+            this->output.attributes.value = static_cast<kernel::ipc::Message::Output::Attributes::Value>(count);
             return *this;
         }
     };

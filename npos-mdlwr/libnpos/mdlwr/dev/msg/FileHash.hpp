@@ -13,9 +13,9 @@
 
 namespace npos::mdlwr::dev::msg
 {
-    struct FileHash : public ipc::Message
+    struct FileHash : public kernel::ipc::Message
     {
-        enum Status : ipc::Message::Status
+        enum Status : kernel::ipc::Message::Status
         {
             SUCCESS = 0,
             DEVICE_ERROR,
@@ -54,7 +54,7 @@ namespace npos::mdlwr::dev::msg
 
         FileHash& setStatus(Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
     };

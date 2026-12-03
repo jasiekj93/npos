@@ -46,7 +46,7 @@ namespace npos::mdlwr::fs::service::dir
 
             current.store(request);
             depth = 0;
-            directory = ipc::NULL_OID;
+            directory = kernel::ipc::NULL_OID;
             result = msg::Status::SUCCESS;
 
             return open();
@@ -70,23 +70,23 @@ namespace npos::mdlwr::fs::service::dir
             FAIL
         };
 
-        ID onOpened(npos::fs::msg::dir::Open& response)
+        ID onOpened(npos::sys::fs::msg::dir::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
             directory = response.getOpened();
-            npos::fs::api::dir::read(*this, directory, entry);
+            npos::sys::fs::api::dir::read(*this, directory, entry);
             return READING;
         }
 
-        ID onRead(npos::fs::msg::dir::Read& response)
+        ID onRead(npos::sys::fs::msg::dir::Read& response)
         {
             switch(response.getStatus())
             {
-            case npos::fs::msg::Status::SUCCESS:
+            case npos::sys::fs::msg::Status::SUCCESS:
                 return close(After::REMOVE_ENTRY);
-            case npos::fs::msg::Status::END_OF_DIRECTORY:
+            case npos::sys::fs::msg::Status::END_OF_DIRECTORY:
                 return close(After::REMOVE_DIRECTORY);
             default:
                 result = utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR);
@@ -94,45 +94,45 @@ namespace npos::mdlwr::fs::service::dir
             }
         }
 
-        ID onClosed(npos::fs::msg::dir::Close& response)
+        ID onClosed(npos::sys::fs::msg::dir::Close& response)
         {
             if(after == After::FAIL)
                 return finish(result);
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             if(after == After::REMOVE_DIRECTORY)
             {
-                npos::fs::api::dir::remove(*this, utils::view(path));
+                npos::sys::fs::api::dir::remove(*this, utils::view(path));
                 return REMOVING_DIRECTORY;
             }
 
             if(not utils::append(path, entry.getName()))
                 return finish(msg::Status::INVALID_PATH);
 
-            if(entry.type == npos::fs::Info::DIRECTORY)
+            if(entry.type == npos::sys::fs::Info::DIRECTORY)
             {
                 depth++;
                 return open();
             }
 
-            npos::fs::api::file::remove(*this, utils::view(path));
+            npos::sys::fs::api::file::remove(*this, utils::view(path));
             return REMOVING_FILE;
         }
 
-        ID onFileRemoved(npos::fs::msg::file::Remove& response)
+        ID onFileRemoved(npos::sys::fs::msg::file::Remove& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             utils::removeLast(path);
             return open();
         }
 
-        ID onDirectoryRemoved(npos::fs::msg::dir::Remove& response)
+        ID onDirectoryRemoved(npos::sys::fs::msg::dir::Remove& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             if(depth == 0)
@@ -145,31 +145,31 @@ namespace npos::mdlwr::fs::service::dir
 
         ID open()
         {
-            npos::fs::api::dir::open(*this, utils::view(path));
+            npos::sys::fs::api::dir::open(*this, utils::view(path));
             return OPENING;
         }
 
         ID close(After next)
         {
             after = next;
-            npos::fs::api::dir::close(*this, directory);
-            directory = ipc::NULL_OID;
+            npos::sys::fs::api::dir::close(*this, directory);
+            directory = kernel::ipc::NULL_OID;
             return CLOSING;
         }
 
         utils::Path path;
-        npos::fs::Info entry;
-        ipc::Oid directory = ipc::NULL_OID;
+        npos::sys::fs::Info entry;
+        kernel::ipc::Oid directory = kernel::ipc::NULL_OID;
         size_t depth = 0;
         After after = After::FAIL;
         msg::Status result = msg::Status::SUCCESS;
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Remove, npos::fs::msg::dir::Open, npos::fs::msg::Type::DIR_OPEN> opening;
-        Await<Remove, npos::fs::msg::dir::Read, npos::fs::msg::Type::DIR_READ> reading;
-        Await<Remove, npos::fs::msg::dir::Close, npos::fs::msg::Type::DIR_CLOSE> closing;
-        Await<Remove, npos::fs::msg::file::Remove, npos::fs::msg::Type::FILE_REMOVE> removingFile;
-        Await<Remove, npos::fs::msg::dir::Remove, npos::fs::msg::Type::DIR_REMOVE> removingDirectory;
+        Await<Remove, npos::sys::fs::msg::dir::Open, npos::sys::fs::msg::Type::DIR_OPEN> opening;
+        Await<Remove, npos::sys::fs::msg::dir::Read, npos::sys::fs::msg::Type::DIR_READ> reading;
+        Await<Remove, npos::sys::fs::msg::dir::Close, npos::sys::fs::msg::Type::DIR_CLOSE> closing;
+        Await<Remove, npos::sys::fs::msg::file::Remove, npos::sys::fs::msg::Type::FILE_REMOVE> removingFile;
+        Await<Remove, npos::sys::fs::msg::dir::Remove, npos::sys::fs::msg::Type::DIR_REMOVE> removingDirectory;
     };
 }

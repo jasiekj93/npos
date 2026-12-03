@@ -27,7 +27,7 @@ namespace npos::mdlwr::cli::program
             return recursive;
         }
 
-        npos::ipc::Message::Type send(bool directory, etl::string_view source, etl::string_view target) override
+        npos::kernel::ipc::Message::Type send(bool directory, etl::string_view source, etl::string_view target) override
         {
             if(directory)
             {

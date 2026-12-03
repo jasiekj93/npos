@@ -6,11 +6,11 @@
  * @date 01-10-2026
  */
 
-#include <libnpos/dev/hal/Rtc.hpp>
+#include <libnpos/driver/hal/Rtc.hpp>
 
 namespace npos::emulator
 {
-    class Rtc : public npos::dev::hal::Rtc
+    class Rtc : public npos::driver::hal::Rtc
     {
     public:
         bool initialize() override

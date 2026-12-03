@@ -8,11 +8,11 @@
 
 #include <iostream>
 
-#include <libnpos/dev/hal/Hash.hpp>
+#include <libnpos/driver/hal/Hash.hpp>
 
 namespace npos::emulator
 {
-    class Hash : public npos::dev::hal::Hash
+    class Hash : public npos::driver::hal::Hash
     {
     public:
         explicit Hash(bool verbose = false) : verbose(verbose) {}
@@ -41,7 +41,7 @@ namespace npos::emulator
             etl::fill(output.begin(), output.end(), 0);
             
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::HASH_INT, Event::DIGEST_COMPLETE});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::HASH_INT, Event::DIGEST_COMPLETE});
             return true;
         }
 
@@ -56,7 +56,7 @@ namespace npos::emulator
             finished = false;
 
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::HASH_INT, Event::INPUT_COMPLETE});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::HASH_INT, Event::INPUT_COMPLETE});
             return true;
         }
 
@@ -74,7 +74,7 @@ namespace npos::emulator
             etl::fill(output.begin(), output.end(), 0);
             
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::HASH_INT, Event::DIGEST_COMPLETE});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::HASH_INT, Event::DIGEST_COMPLETE});
             return true;
         }
 
@@ -88,13 +88,13 @@ namespace npos::emulator
             // std::cout << "Emulator: Hash disableInterrupts" << std::endl;
         }
 
-        void setHandler(npos::dev::hal::InterruptHandler* handler) override
+        void setHandler(npos::driver::hal::InterruptHandler* handler) override
         {
             interruptHandler = handler;
         }
 
         bool initialized = false;
-        npos::dev::hal::InterruptHandler* interruptHandler = nullptr;
+        npos::driver::hal::InterruptHandler* interruptHandler = nullptr;
         bool verbose;
     };
 }

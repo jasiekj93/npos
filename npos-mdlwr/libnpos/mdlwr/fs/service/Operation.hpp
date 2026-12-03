@@ -6,9 +6,9 @@
  * @date 18-11-2026
  */
 
-#include <libnpos/ipc/FsmService.hpp>
-#include <libnpos/ipc/MessageStore.hpp>
-#include <libnpos/fs/Api.hpp>
+#include <libnpos/kernel/ipc/FsmService.hpp>
+#include <libnpos/kernel/ipc/MessageStore.hpp>
+#include <libnpos/sys/fs/Api.hpp>
 #include <libnpos/mdlwr/fs/msg/Status.hpp>
 
 namespace npos::mdlwr::fs::service
@@ -18,7 +18,7 @@ namespace npos::mdlwr::fs::service
     // for a response of the filesystem, and answers the request when it is done.
     // The status of the response is Request's own when it differs from msg::Status, it needs a BUSY value.
     template<typename Request, typename StatusType = msg::Status>
-    class Operation : public ipc::FsmService
+    class Operation : public kernel::ipc::FsmService
     {
     public:
         void initialize() override
@@ -41,12 +41,12 @@ namespace npos::mdlwr::fs::service
             {
             }
 
-            bool acceptsRequest(ipc::Message::Type type) const override
+            bool acceptsRequest(kernel::ipc::Message::Type type) const override
             {
                 return type == operation.requestType;
             }
 
-            ID handleRequest(ipc::Message& message) override
+            ID handleRequest(kernel::ipc::Message& message) override
             {
                 operation.getApi().respond(static_cast<Request&>(message).setStatus(StatusType::BUSY));
                 return getId();
@@ -64,14 +64,14 @@ namespace npos::mdlwr::fs::service
             {
             }
 
-            ID handleRequest(ipc::Message& message) override
+            ID handleRequest(kernel::ipc::Message& message) override
             {
                 return this->operation.begin(static_cast<Request&>(message));
             }
         };
 
         // State which waits for the response of type TYPE and passes it to the handler of the service.
-        template<typename Service, typename Response, ipc::Message::Type TYPE>
+        template<typename Service, typename Response, kernel::ipc::Message::Type TYPE>
         class Await : public Step
         {
         public:
@@ -84,7 +84,7 @@ namespace npos::mdlwr::fs::service
             {
             }
 
-            ID handleResponse(ipc::Message& message) override
+            ID handleResponse(kernel::ipc::Message& message) override
             {
                 if(message.type != TYPE)
                     return this->getId();
@@ -97,8 +97,8 @@ namespace npos::mdlwr::fs::service
             Handler handler;
         };
 
-        Operation(Api& api, State* states[], ipc::Message::Type requestType)
-            : ipc::FsmService(api, states)
+        Operation(Api& api, State* states[], kernel::ipc::Message::Type requestType)
+            : kernel::ipc::FsmService(api, states)
             , requestType(requestType)
             , current(*this)
         {
@@ -130,7 +130,7 @@ namespace npos::mdlwr::fs::service
             return IDLE;
         }
 
-        ipc::Message::Type requestType;
-        ipc::MessageStore<Request> current;
+        kernel::ipc::Message::Type requestType;
+        kernel::ipc::MessageStore<Request> current;
     };
 }

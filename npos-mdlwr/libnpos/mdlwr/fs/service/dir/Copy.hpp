@@ -52,12 +52,12 @@ namespace npos::mdlwr::fs::service::dir
                 return refuse(request, msg::Status::INVALID_PATH);
 
             current.store(request);
-            directory = ipc::NULL_OID;
+            directory = kernel::ipc::NULL_OID;
             depth = 0;
             position[0] = 0;
             result = msg::Status::SUCCESS;
 
-            npos::fs::api::stat(*this, utils::view(source), info);
+            npos::sys::fs::api::stat(*this, utils::view(source), info);
             return CHECKING_SOURCE;
         }
 
@@ -82,40 +82,40 @@ namespace npos::mdlwr::fs::service::dir
             FAIL
         };
 
-        ID onSourceChecked(npos::fs::msg::Stat& response)
+        ID onSourceChecked(npos::sys::fs::msg::Stat& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
-            if(info.type != npos::fs::Info::DIRECTORY)
+            if(info.type != npos::sys::fs::Info::DIRECTORY)
                 return finish(msg::Status::NOT_A_DIRECTORY);
 
-            npos::fs::api::stat(*this, utils::view(destination), info);
+            npos::sys::fs::api::stat(*this, utils::view(destination), info);
             return CHECKING_DESTINATION;
         }
 
-        ID onDestinationChecked(npos::fs::msg::Stat& response)
+        ID onDestinationChecked(npos::sys::fs::msg::Stat& response)
         {
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
                 return finish(msg::Status::ALREADY_EXISTS);
 
-            if(response.getStatus() != npos::fs::msg::Status::NO_DIR_ENTRY)
+            if(response.getStatus() != npos::sys::fs::msg::Status::NO_DIR_ENTRY)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             return make();
         }
 
-        ID onMade(npos::fs::msg::dir::Make& response)
+        ID onMade(npos::sys::fs::msg::dir::Make& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
             return open();
         }
 
-        ID onOpened(npos::fs::msg::dir::Open& response)
+        ID onOpened(npos::sys::fs::msg::dir::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
             directory = response.getOpened();
@@ -123,12 +123,12 @@ namespace npos::mdlwr::fs::service::dir
             return readNext();
         }
 
-        ID onRead(npos::fs::msg::dir::Read& response)
+        ID onRead(npos::sys::fs::msg::dir::Read& response)
         {
-            if(response.getStatus() == npos::fs::msg::Status::END_OF_DIRECTORY)
+            if(response.getStatus() == npos::sys::fs::msg::Status::END_OF_DIRECTORY)
                 return close(After::LEAVE);
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             // Entries of this level that were already handled before the directory was reopened.
@@ -146,7 +146,7 @@ namespace npos::mdlwr::fs::service::dir
             if(not utils::append(source, info.getName()) or not utils::append(destination, info.getName()))
                 return fail(msg::Status::INVALID_PATH);
 
-            if(info.type == npos::fs::Info::DIRECTORY)
+            if(info.type == npos::sys::fs::Info::DIRECTORY)
             {
                 if(depth + 1 >= MAX_DEPTH)
                     return fail(msg::Status::INVALID_PATH);
@@ -169,12 +169,12 @@ namespace npos::mdlwr::fs::service::dir
             return readNext();
         }
 
-        ID onClosed(npos::fs::msg::dir::Close& response)
+        ID onClosed(npos::sys::fs::msg::dir::Close& response)
         {
             if(after == After::FAIL)
                 return finish(result);
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             if(after == After::ENTER_ENTRY)
@@ -194,27 +194,27 @@ namespace npos::mdlwr::fs::service::dir
 
         ID make()
         {
-            npos::fs::api::dir::make(*this, utils::view(destination));
+            npos::sys::fs::api::dir::make(*this, utils::view(destination));
             return MAKING;
         }
 
         ID open()
         {
-            npos::fs::api::dir::open(*this, utils::view(source));
+            npos::sys::fs::api::dir::open(*this, utils::view(source));
             return OPENING;
         }
 
         ID readNext()
         {
-            npos::fs::api::dir::read(*this, directory, info);
+            npos::sys::fs::api::dir::read(*this, directory, info);
             return READING;
         }
 
         ID close(After next)
         {
             after = next;
-            npos::fs::api::dir::close(*this, directory);
-            directory = ipc::NULL_OID;
+            npos::sys::fs::api::dir::close(*this, directory);
+            directory = kernel::ipc::NULL_OID;
             return CLOSING;
         }
 
@@ -227,9 +227,9 @@ namespace npos::mdlwr::fs::service::dir
 
         utils::Path source;
         utils::Path destination;
-        npos::fs::Info info;
-        ipc::Oid fileCopy = ipc::NULL_OID;
-        ipc::Oid directory = ipc::NULL_OID;
+        npos::sys::fs::Info info;
+        kernel::ipc::Oid fileCopy = kernel::ipc::NULL_OID;
+        kernel::ipc::Oid directory = kernel::ipc::NULL_OID;
         etl::array<uint16_t, MAX_DEPTH> position = {};
         size_t depth = 0;
         size_t skipped = 0;
@@ -240,12 +240,12 @@ namespace npos::mdlwr::fs::service::dir
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Copy, npos::fs::msg::Stat, npos::fs::msg::Type::STAT> checkingSource;
-        Await<Copy, npos::fs::msg::Stat, npos::fs::msg::Type::STAT> checkingDestination;
-        Await<Copy, npos::fs::msg::dir::Make, npos::fs::msg::Type::DIR_MAKE> making;
-        Await<Copy, npos::fs::msg::dir::Open, npos::fs::msg::Type::DIR_OPEN> opening;
-        Await<Copy, npos::fs::msg::dir::Read, npos::fs::msg::Type::DIR_READ> reading;
+        Await<Copy, npos::sys::fs::msg::Stat, npos::sys::fs::msg::Type::STAT> checkingSource;
+        Await<Copy, npos::sys::fs::msg::Stat, npos::sys::fs::msg::Type::STAT> checkingDestination;
+        Await<Copy, npos::sys::fs::msg::dir::Make, npos::sys::fs::msg::Type::DIR_MAKE> making;
+        Await<Copy, npos::sys::fs::msg::dir::Open, npos::sys::fs::msg::Type::DIR_OPEN> opening;
+        Await<Copy, npos::sys::fs::msg::dir::Read, npos::sys::fs::msg::Type::DIR_READ> reading;
         Await<Copy, msg::file::Copy, msg::Type::FILE_COPY> copying;
-        Await<Copy, npos::fs::msg::dir::Close, npos::fs::msg::Type::DIR_CLOSE> closing;
+        Await<Copy, npos::sys::fs::msg::dir::Close, npos::sys::fs::msg::Type::DIR_CLOSE> closing;
     };
 }

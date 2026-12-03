@@ -18,12 +18,12 @@
 #include <poll.h>
 #include <unistd.h>
 
-#include <libnpos/dev/hal/Uart.hpp>
+#include <libnpos/driver/hal/Uart.hpp>
 
 namespace npos::emulator
 {
     // Uart backed by stdin/stdout; input is received asynchronously on a reader thread.
-    class ConsoleUart : public npos::dev::hal::UartInterrupt
+    class ConsoleUart : public npos::driver::hal::UartInterrupt
     {
     public:
         ~ConsoleUart() override
@@ -104,14 +104,14 @@ namespace npos::emulator
             interruptMutex.lock();
         }
 
-        void setHandler(npos::dev::hal::InterruptHandler* handler) override
+        void setHandler(npos::driver::hal::InterruptHandler* handler) override
         {
             std::lock_guard<std::mutex> lock(interruptMutex);
             interruptHandler = handler;
         }
 
         bool initialized = false;
-        npos::dev::hal::InterruptHandler* interruptHandler = nullptr;
+        npos::driver::hal::InterruptHandler* interruptHandler = nullptr;
 
     private:
         void readInput()
@@ -210,7 +210,7 @@ namespace npos::emulator
             std::lock_guard<std::mutex> lock(interruptMutex);
 
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::UART, event, received});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::UART, event, received});
         }
 
         std::mutex stateMutex;

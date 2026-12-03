@@ -8,11 +8,11 @@
 
 #include <iostream>
 
-#include <libnpos/dev/hal/Watchdog.hpp>
+#include <libnpos/driver/hal/Watchdog.hpp>
 
 namespace npos::emulator
 {
-    class Watchdog : public npos::dev::hal::Watchdog
+    class Watchdog : public npos::driver::hal::Watchdog
     {
     public:
         explicit Watchdog(bool verbose = false) : verbose(verbose) {}

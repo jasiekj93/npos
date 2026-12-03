@@ -41,7 +41,7 @@ namespace npos::mdlwr::fs::service::dir
 
             current.store(request);
 
-            npos::fs::api::stat(*this, utils::view(source), info);
+            npos::sys::fs::api::stat(*this, utils::view(source), info);
             return CHECKING_SOURCE;
         }
 
@@ -54,43 +54,43 @@ namespace npos::mdlwr::fs::service::dir
             STATES
         };
 
-        ID onSourceChecked(npos::fs::msg::Stat& response)
+        ID onSourceChecked(npos::sys::fs::msg::Stat& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
-            if(info.type != npos::fs::Info::DIRECTORY)
+            if(info.type != npos::sys::fs::Info::DIRECTORY)
                 return finish(msg::Status::NOT_A_DIRECTORY);
 
-            npos::fs::api::stat(*this, utils::view(destination), info);
+            npos::sys::fs::api::stat(*this, utils::view(destination), info);
             return CHECKING_DESTINATION;
         }
 
-        ID onDestinationChecked(npos::fs::msg::Stat& response)
+        ID onDestinationChecked(npos::sys::fs::msg::Stat& response)
         {
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
                 return finish(msg::Status::ALREADY_EXISTS);
 
-            if(response.getStatus() != npos::fs::msg::Status::NO_DIR_ENTRY)
+            if(response.getStatus() != npos::sys::fs::msg::Status::NO_DIR_ENTRY)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
-            npos::fs::api::rename(*this, utils::view(source), utils::view(destination));
+            npos::sys::fs::api::rename(*this, utils::view(source), utils::view(destination));
             return RENAMING;
         }
 
-        ID onRenamed(npos::fs::msg::Rename& response)
+        ID onRenamed(npos::sys::fs::msg::Rename& response)
         {
             return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
         }
 
         utils::Path source;
         utils::Path destination;
-        npos::fs::Info info;
+        npos::sys::fs::Info info;
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Move, npos::fs::msg::Stat, npos::fs::msg::Type::STAT> checkingSource;
-        Await<Move, npos::fs::msg::Stat, npos::fs::msg::Type::STAT> checkingDestination;
-        Await<Move, npos::fs::msg::Rename, npos::fs::msg::Type::RENAME> renaming;
+        Await<Move, npos::sys::fs::msg::Stat, npos::sys::fs::msg::Type::STAT> checkingSource;
+        Await<Move, npos::sys::fs::msg::Stat, npos::sys::fs::msg::Type::STAT> checkingDestination;
+        Await<Move, npos::sys::fs::msg::Rename, npos::sys::fs::msg::Type::RENAME> renaming;
     };
 }

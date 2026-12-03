@@ -18,11 +18,11 @@ namespace npos::mdlwr::cli::utils
     class Transfer : public Command
     {
     public:
-        void handleResponse(npos::ipc::Message& message) override
+        void handleResponse(npos::kernel::ipc::Message& message) override
         {
-            if(message.type == npos::fs::msg::Type::STAT)
+            if(message.type == npos::sys::fs::msg::Type::STAT)
             {
-                auto status = static_cast<npos::fs::msg::Stat&>(message).getStatus();
+                auto status = static_cast<npos::sys::fs::msg::Stat&>(message).getStatus();
 
                 if(state == State::CHECKING_DESTINATION)
                     return onDestinationChecked(status);
@@ -50,7 +50,7 @@ namespace npos::mdlwr::cli::utils
 
         // Sends the request moving the source to the target. Returns the type of the request, the response
         // of which finishes the transfer.
-        virtual npos::ipc::Message::Type send(bool directory, etl::string_view source, etl::string_view target) = 0;
+        virtual npos::kernel::ipc::Message::Type send(bool directory, etl::string_view source, etl::string_view target) = 0;
 
         void begin() override
         {
@@ -75,21 +75,21 @@ namespace npos::mdlwr::cli::utils
             TRANSFERRING
         };
 
-        void onDestinationChecked(npos::fs::msg::Status status)
+        void onDestinationChecked(npos::sys::fs::msg::Status status)
         {
-            if(status != npos::fs::msg::Status::SUCCESS and status != npos::fs::msg::Status::NO_DIR_ENTRY)
+            if(status != npos::sys::fs::msg::Status::SUCCESS and status != npos::sys::fs::msg::Status::NO_DIR_ENTRY)
             {
-                error("cannot stat", lastOperand, {}, npos::cli::utils::text::describe(status));
+                error("cannot stat", lastOperand, {}, npos::console::utils::text::describe(status));
                 return finishTransfer();
             }
 
-            destinationExists = (status == npos::fs::msg::Status::SUCCESS);
-            destinationIsDirectory = destinationExists and info.type == npos::fs::Info::DIRECTORY;
+            destinationExists = (status == npos::sys::fs::msg::Status::SUCCESS);
+            destinationIsDirectory = destinationExists and info.type == npos::sys::fs::Info::DIRECTORY;
 
             if(sourcesLeft > 1 and not destinationIsDirectory)
             {
                 error("target", lastOperand, {}, destinationExists ? "not a directory" :
-                    npos::cli::utils::text::describe(npos::fs::msg::Status::NO_DIR_ENTRY));
+                    npos::console::utils::text::describe(npos::sys::fs::msg::Status::NO_DIR_ENTRY));
                 return finishTransfer();
             }
 
@@ -115,15 +115,15 @@ namespace npos::mdlwr::cli::utils
             finishTransfer();
         }
 
-        void onSourceChecked(npos::fs::msg::Status status)
+        void onSourceChecked(npos::sys::fs::msg::Status status)
         {
-            if(status != npos::fs::msg::Status::SUCCESS)
+            if(status != npos::sys::fs::msg::Status::SUCCESS)
             {
-                error("cannot stat", sourceOperand, {}, npos::cli::utils::text::describe(status));
+                error("cannot stat", sourceOperand, {}, npos::console::utils::text::describe(status));
                 return nextSource();
             }
 
-            auto directory = (info.type == npos::fs::Info::DIRECTORY);
+            auto directory = (info.type == npos::sys::fs::Info::DIRECTORY);
 
             if(directory and not directoriesAllowed())
             {
@@ -176,7 +176,7 @@ namespace npos::mdlwr::cli::utils
 
         const char* action;
         State state = State::IDLE;
-        npos::ipc::Message::Type requestType = 0;
+        npos::kernel::ipc::Message::Type requestType = 0;
         size_t sourcesLeft = 0;
         etl::string_view sourceOperand;
         bool destinationExists = false;

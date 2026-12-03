@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(FileMove)
 {

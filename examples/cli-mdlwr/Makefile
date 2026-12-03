@@ -40,9 +40,13 @@ required_internal_libraries = \
 
 # libraries
 required_libraries = \
-npos \
-npos-emulator \
 npos-mdlwr \
+npos-console \
+npos-littlefs \
+npos-driver \
+npos-emulator \
+npos-sys \
+npos-kernel \
 
 # external libraries
 #	e.g. if include flag is '-I$(external_dir)/libFoo'

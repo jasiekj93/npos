@@ -139,7 +139,7 @@ TEST(Sha256sum, UnavailableServiceIsReported)
     sha256sum.start(host, "a");
 
     auto message = filesystem.take();
-    message.output.status = npos::ipc::Message::STATUS_SERVICE_NOT_FOUND;
+    message.output.status = npos::kernel::ipc::Message::STATUS_SERVICE_NOT_FOUND;
     sha256sum.handleResponse(message);
 
     CHECK_TRUE(host.outputIs("sha256sum: cannot read 'a': service not available\r\n"));
@@ -199,12 +199,12 @@ TEST(Sha256sum, CanBeStartedAgain)
 
 TEST(Sha256sum, IgnoresUnexpectedResponses)
 {
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = msg::Type::FILE_HASH;
     sha256sum.handleResponse(message);
 
     sha256sum.start(host, "a");
-    message.type = npos::fs::msg::Type::FILE_OPEN;
+    message.type = npos::sys::fs::msg::Type::FILE_OPEN;
     sha256sum.handleResponse(message);
 
     CHECK_EQUAL(0, host.exitCount);

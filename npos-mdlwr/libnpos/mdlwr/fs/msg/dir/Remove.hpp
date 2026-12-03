@@ -13,7 +13,7 @@
 
 namespace npos::mdlwr::fs::msg::dir
 {
-    struct Remove : public ipc::Message
+    struct Remove : public kernel::ipc::Message
     {
         Remove(etl::string_view path)
         {
@@ -34,7 +34,7 @@ namespace npos::mdlwr::fs::msg::dir
 
         Remove& setStatus(msg::Status status)
         {
-            this->output.status = static_cast<npos::ipc::Message::Status>(status);
+            this->output.status = static_cast<npos::kernel::ipc::Message::Status>(status);
             return *this;
         }
     };

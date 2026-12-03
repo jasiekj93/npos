@@ -23,8 +23,11 @@ $(wildcard fs/service/file/*.cpp) \
 # Includes
 cxx_includes := \
 -I. \
--I$(project_dir)/npos \
--I$(project_dir)/npos/tests \
+-I$(project_dir)/npos-kernel \
+-I$(project_dir)/npos-sys \
+-I$(project_dir)/npos-console \
+-I$(project_dir)/npos-driver \
+-I$(project_dir)/npos-littlefs \
 
 # Defines
 cxx_defs := \

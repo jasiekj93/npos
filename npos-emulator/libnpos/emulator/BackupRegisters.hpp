@@ -9,11 +9,11 @@
 #include <cstdint>
 #include <iostream>
 
-#include <libnpos/dev/hal/BackupRegisters.hpp>
+#include <libnpos/driver/hal/BackupRegisters.hpp>
 
 namespace npos::emulator
 {
-    class BackupRegisters : public npos::dev::hal::BackupRegisters
+    class BackupRegisters : public npos::driver::hal::BackupRegisters
     {
     public:
         explicit BackupRegisters(bool verbose = false) : verbose(verbose) {}

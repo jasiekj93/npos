@@ -13,7 +13,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(Mv)
 {
@@ -142,7 +142,7 @@ TEST(Mv, UnavailableServiceIsReported)
     start("a b", fs::msg::Status::NO_DIR_ENTRY, fs::Info::FILE, fs::Info::FILE);
 
     auto message = filesystem.take();
-    message.output.status = npos::ipc::Message::STATUS_SERVICE_NOT_FOUND;
+    message.output.status = npos::kernel::ipc::Message::STATUS_SERVICE_NOT_FOUND;
     mv.handleResponse(message);
 
     CHECK_TRUE(host.outputIs("mv: cannot move 'a' to 'b': service not available\r\n"));

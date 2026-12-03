@@ -8,11 +8,11 @@
 
 #include <iostream>
 
-#include <libnpos/dev/hal/Uart.hpp>
+#include <libnpos/driver/hal/Uart.hpp>
 
 namespace npos::emulator
 {
-    class UartInterrupt : public npos::dev::hal::UartInterrupt
+    class UartInterrupt : public npos::driver::hal::UartInterrupt
     {
     public:
         explicit UartInterrupt(bool verbose = false) : verbose(verbose) {}
@@ -37,7 +37,7 @@ namespace npos::emulator
                 std::cout << "Emulator: UartInterrupt transmitIt, size: " << size << std::endl;
 
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::UART, Event::TRANSMIT_COMPLETE});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::UART, Event::TRANSMIT_COMPLETE});
             return true;
         }
 
@@ -51,7 +51,7 @@ namespace npos::emulator
                 std::cout << "Emulator: UartInterrupt receiveIt, size: " << size << std::endl;
 
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::UART, Event::RECEIVE_COMPLETE});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::UART, Event::RECEIVE_COMPLETE});
             return true;
         }
 
@@ -65,13 +65,13 @@ namespace npos::emulator
             // std::cout << "Emulator: Hash disableInterrupts" << std::endl;
         }
 
-        void setHandler(npos::dev::hal::InterruptHandler* handler) override
+        void setHandler(npos::driver::hal::InterruptHandler* handler) override
         {
             interruptHandler = handler;
         }
 
         bool initialized = false;
-        npos::dev::hal::InterruptHandler* interruptHandler = nullptr;
+        npos::driver::hal::InterruptHandler* interruptHandler = nullptr;
         bool verbose;
     };
 }

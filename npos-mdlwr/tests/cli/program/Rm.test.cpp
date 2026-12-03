@@ -13,7 +13,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(Rm)
 {
@@ -199,7 +199,7 @@ TEST(Rm, TooLongNameIsReported)
 
 TEST(Rm, IgnoresUnexpectedResponses)
 {
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = fs::msg::Type::FILE_REMOVE;
     rm.handleResponse(message);
 

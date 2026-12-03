@@ -11,13 +11,13 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::dev;
-namespace fs = npos::fs;
-namespace device = npos::dev;
+namespace fs = npos::sys::fs;
+namespace device = npos::sys::dev;
 
 TEST_GROUP(FileHash)
 {
-    static constexpr npos::ipc::Oid HASH{ 6, 2 };
-    static constexpr npos::ipc::Oid FILE{ 5, 0 };
+    static constexpr npos::kernel::ipc::Oid HASH{ 6, 2 };
+    static constexpr npos::kernel::ipc::Oid FILE{ 5, 0 };
 
     mock::RecordingApi api;
     uint8_t chunk[4];
@@ -26,7 +26,7 @@ TEST_GROUP(FileHash)
     uint8_t output[32] = {};
     msg::FileHash request{"/a", etl::span<uint8_t>(output)};
 
-    void answerDeviceOpen(device::msg::Open::Status status, npos::ipc::Oid opened = HASH)
+    void answerDeviceOpen(device::msg::Open::Status status, npos::kernel::ipc::Oid opened = HASH)
     {
         auto message = filesystem.take();
         reinterpret_cast<device::msg::Open&>(message).setStatus(status).setOpened(opened);
@@ -42,7 +42,7 @@ TEST_GROUP(FileHash)
 
     void fireTimer(device::msg::Timer::Status status = device::msg::Timer::SUCCESS)
     {
-        npos::ipc::Message message;
+        npos::kernel::ipc::Message message;
         message.type = device::msg::Type::TIMER;
         reinterpret_cast<device::msg::Timer&>(message).setStatus(status);
         fileHash.handleResponse(message);
@@ -596,9 +596,9 @@ TEST(FileHash, StaticVersionUsesItsOwnBuffer)
 
 TEST(FileHash, IgnoresResponsesWithoutRequest)
 {
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
 
-    for(auto type : std::initializer_list<npos::ipc::Message::Type>{ fs::msg::Type::STAT, fs::msg::Type::FILE_OPEN, fs::msg::Type::FILE_READ, fs::msg::Type::FILE_CLOSE,
+    for(auto type : std::initializer_list<npos::kernel::ipc::Message::Type>{ fs::msg::Type::STAT, fs::msg::Type::FILE_OPEN, fs::msg::Type::FILE_READ, fs::msg::Type::FILE_CLOSE,
         device::msg::Type::OPEN, device::msg::Type::HASH, device::msg::Type::CLOSE })
     {
         message.type = type;
@@ -612,7 +612,7 @@ TEST(FileHash, IgnoresResponsesWithoutRequest)
 TEST(FileHash, IgnoresUnexpectedResponses)
 {
     fileHash.handleRequest(request);
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = fs::msg::Type::DIR_OPEN;
 
     fileHash.handleResponse(message);

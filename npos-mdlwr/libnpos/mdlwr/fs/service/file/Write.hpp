@@ -41,12 +41,12 @@ namespace npos::mdlwr::fs::service::file
 
             current.store(request);
             input = request.getInput();
-            file = ipc::NULL_OID;
+            file = kernel::ipc::NULL_OID;
             written = 0;
             result = msg::Status::SUCCESS;
 
-            npos::fs::api::file::open(*this, utils::view(path), npos::fs::Flags::WRITE_ONLY | npos::fs::Flags::CREATE |
-                (request.getAppend() ? npos::fs::Flags::APPEND : npos::fs::Flags::TRUNCATE));
+            npos::sys::fs::api::file::open(*this, utils::view(path), npos::sys::fs::Flags::WRITE_ONLY | npos::sys::fs::Flags::CREATE |
+                (request.getAppend() ? npos::sys::fs::Flags::APPEND : npos::sys::fs::Flags::TRUNCATE));
             return OPENING;
         }
 
@@ -59,18 +59,18 @@ namespace npos::mdlwr::fs::service::file
             STATES
         };
 
-        ID onOpened(npos::fs::msg::file::Open& response)
+        ID onOpened(npos::sys::fs::msg::file::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return finish(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
             file = response.getOpened();
             return input.empty() ? close(msg::Status::SUCCESS) : writeNext();
         }
 
-        ID onWritten(npos::fs::msg::file::Write& response)
+        ID onWritten(npos::sys::fs::msg::file::Write& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return close(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             // The filesystem accepts nothing more, trying again would never end.
@@ -82,9 +82,9 @@ namespace npos::mdlwr::fs::service::file
             return (written >= input.size()) ? close(msg::Status::SUCCESS) : writeNext();
         }
 
-        ID onClosed(npos::fs::msg::file::Close& response)
+        ID onClosed(npos::sys::fs::msg::file::Close& response)
         {
-            if(result == msg::Status::SUCCESS and response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(result == msg::Status::SUCCESS and response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 result = utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR);
 
             return finish(result);
@@ -92,27 +92,27 @@ namespace npos::mdlwr::fs::service::file
 
         ID writeNext()
         {
-            npos::fs::api::file::write(*this, file, etl::span<const uint8_t>(input.data() + written, input.size() - written));
+            npos::sys::fs::api::file::write(*this, file, etl::span<const uint8_t>(input.data() + written, input.size() - written));
             return WRITING;
         }
 
         ID close(msg::Status status)
         {
             result = status;
-            npos::fs::api::file::close(*this, file);
+            npos::sys::fs::api::file::close(*this, file);
             return CLOSING;
         }
 
         utils::Path path;
         etl::span<const uint8_t> input;
-        ipc::Oid file = ipc::NULL_OID;
+        kernel::ipc::Oid file = kernel::ipc::NULL_OID;
         size_t written = 0;
         msg::Status result = msg::Status::SUCCESS;
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Write, npos::fs::msg::file::Open, npos::fs::msg::Type::FILE_OPEN> opening;
-        Await<Write, npos::fs::msg::file::Write, npos::fs::msg::Type::FILE_WRITE> writing;
-        Await<Write, npos::fs::msg::file::Close, npos::fs::msg::Type::FILE_CLOSE> closing;
+        Await<Write, npos::sys::fs::msg::file::Open, npos::sys::fs::msg::Type::FILE_OPEN> opening;
+        Await<Write, npos::sys::fs::msg::file::Write, npos::sys::fs::msg::Type::FILE_WRITE> writing;
+        Await<Write, npos::sys::fs::msg::file::Close, npos::sys::fs::msg::Type::FILE_CLOSE> closing;
     };
 }

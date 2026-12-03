@@ -11,7 +11,7 @@
 
 #include <libnpos/mdlwr/cli/utils/Command.hpp>
 #include <libnpos/mdlwr/dev/Api.hpp>
-#include <libnpos/dev/hal/Hash.hpp>
+#include <libnpos/driver/hal/Hash.hpp>
 
 namespace npos::mdlwr::cli::program
 {
@@ -33,7 +33,7 @@ namespace npos::mdlwr::cli::program
                 print();
         }
 
-        void handleResponse(npos::ipc::Message& message) override
+        void handleResponse(npos::kernel::ipc::Message& message) override
         {
             if(state != State::HASHING or message.type != mdlwr::dev::msg::Type::FILE_HASH)
                 return;
@@ -49,7 +49,7 @@ namespace npos::mdlwr::cli::program
             line.clear();
 
             for(auto byte : digest)
-                npos::cli::utils::text::appendHex(line, byte);
+                npos::console::utils::text::appendHex(line, byte);
 
             line.append("  ");
             line.append(operand.data(), operand.size());
@@ -107,8 +107,8 @@ namespace npos::mdlwr::cli::program
         size_t operandsLeft = 0;
         etl::string_view operand;
         Path path;
-        uint8_t digest[npos::dev::hal::Hash::DIGEST_SIZE] = {};
-        etl::string<2 * npos::dev::hal::Hash::DIGEST_SIZE + 2 + ARGUMENTS_SIZE + 2> line;
+        uint8_t digest[npos::driver::hal::Hash::DIGEST_SIZE] = {};
+        etl::string<2 * npos::driver::hal::Hash::DIGEST_SIZE + 2 + ARGUMENTS_SIZE + 2> line;
         size_t offset = 0;
     };
 }

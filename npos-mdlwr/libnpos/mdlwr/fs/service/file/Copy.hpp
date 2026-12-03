@@ -45,10 +45,10 @@ namespace npos::mdlwr::fs::service::file
                 return refuse(request, msg::Status::INVALID_PATH);
 
             current.store(request);
-            sourceFile = destinationFile = ipc::NULL_OID;
+            sourceFile = destinationFile = kernel::ipc::NULL_OID;
             result = msg::Status::SUCCESS;
 
-            npos::fs::api::file::open(*this, utils::view(source), npos::fs::Flags::READ_ONLY);
+            npos::sys::fs::api::file::open(*this, utils::view(source), npos::sys::fs::Flags::READ_ONLY);
             return OPENING_SOURCE;
         }
 
@@ -63,9 +63,9 @@ namespace npos::mdlwr::fs::service::file
             STATES
         };
 
-        ID onSourceOpened(npos::fs::msg::file::Open& response)
+        ID onSourceOpened(npos::sys::fs::msg::file::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(utils::fromFsStatus(response.getStatus(), msg::Status::FILE_NOT_FOUND));
 
             sourceFile = response.getOpened();
@@ -75,23 +75,23 @@ namespace npos::mdlwr::fs::service::file
             if(source == destination)
                 return fail(msg::Status::SUCCESS);
 
-            npos::fs::api::file::open(*this, utils::view(destination),
-                npos::fs::Flags::WRITE_ONLY | npos::fs::Flags::CREATE | npos::fs::Flags::TRUNCATE);
+            npos::sys::fs::api::file::open(*this, utils::view(destination),
+                npos::sys::fs::Flags::WRITE_ONLY | npos::sys::fs::Flags::CREATE | npos::sys::fs::Flags::TRUNCATE);
             return OPENING_DESTINATION;
         }
 
-        ID onDestinationOpened(npos::fs::msg::file::Open& response)
+        ID onDestinationOpened(npos::sys::fs::msg::file::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(utils::fromFsStatus(response.getStatus(), msg::Status::DIR_NOT_FOUND));
 
             destinationFile = response.getOpened();
             return readNext();
         }
 
-        ID onRead(npos::fs::msg::file::Read& response)
+        ID onRead(npos::sys::fs::msg::file::Read& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             length = response.getOutputLength();
@@ -99,13 +99,13 @@ namespace npos::mdlwr::fs::service::file
             if(length == 0)
                 return fail(msg::Status::SUCCESS);
 
-            npos::fs::api::file::write(*this, destinationFile, etl::span<const uint8_t>(buffer.data(), length));
+            npos::sys::fs::api::file::write(*this, destinationFile, etl::span<const uint8_t>(buffer.data(), length));
             return WRITING;
         }
 
-        ID onWritten(npos::fs::msg::file::Write& response)
+        ID onWritten(npos::sys::fs::msg::file::Write& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return fail(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             if(response.getOutputLength() < length)
@@ -114,9 +114,9 @@ namespace npos::mdlwr::fs::service::file
             return readNext();
         }
 
-        ID onClosed(npos::fs::msg::file::Close& response)
+        ID onClosed(npos::sys::fs::msg::file::Close& response)
         {
-            if(result == msg::Status::SUCCESS and response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(result == msg::Status::SUCCESS and response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 result = utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR);
 
             return closeNext();
@@ -124,7 +124,7 @@ namespace npos::mdlwr::fs::service::file
 
         ID readNext()
         {
-            npos::fs::api::file::read(*this, sourceFile, buffer.size(), buffer);
+            npos::sys::fs::api::file::read(*this, sourceFile, buffer.size(), buffer);
             return READING;
         }
 
@@ -137,33 +137,33 @@ namespace npos::mdlwr::fs::service::file
 
         ID closeNext()
         {
-            auto& handle = (destinationFile != ipc::NULL_OID) ? destinationFile : sourceFile;
+            auto& handle = (destinationFile != kernel::ipc::NULL_OID) ? destinationFile : sourceFile;
 
-            if(handle == ipc::NULL_OID)
+            if(handle == kernel::ipc::NULL_OID)
                 return finish(result, sourceFileSize);
 
             auto file = handle;
-            handle = ipc::NULL_OID;
-            npos::fs::api::file::close(*this, file);
+            handle = kernel::ipc::NULL_OID;
+            npos::sys::fs::api::file::close(*this, file);
             return CLOSING;
         }
 
         etl::span<uint8_t> buffer;
         utils::Path source;
         utils::Path destination;
-        ipc::Oid sourceFile = ipc::NULL_OID;
-        ipc::Oid destinationFile = ipc::NULL_OID;
+        kernel::ipc::Oid sourceFile = kernel::ipc::NULL_OID;
+        kernel::ipc::Oid destinationFile = kernel::ipc::NULL_OID;
         size_t sourceFileSize = 0;
         size_t length = 0;
         msg::Status result = msg::Status::SUCCESS;
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Copy, npos::fs::msg::file::Open, npos::fs::msg::Type::FILE_OPEN> openingSource;
-        Await<Copy, npos::fs::msg::file::Open, npos::fs::msg::Type::FILE_OPEN> openingDestination;
-        Await<Copy, npos::fs::msg::file::Read, npos::fs::msg::Type::FILE_READ> reading;
-        Await<Copy, npos::fs::msg::file::Write, npos::fs::msg::Type::FILE_WRITE> writing;
-        Await<Copy, npos::fs::msg::file::Close, npos::fs::msg::Type::FILE_CLOSE> closing;
+        Await<Copy, npos::sys::fs::msg::file::Open, npos::sys::fs::msg::Type::FILE_OPEN> openingSource;
+        Await<Copy, npos::sys::fs::msg::file::Open, npos::sys::fs::msg::Type::FILE_OPEN> openingDestination;
+        Await<Copy, npos::sys::fs::msg::file::Read, npos::sys::fs::msg::Type::FILE_READ> reading;
+        Await<Copy, npos::sys::fs::msg::file::Write, npos::sys::fs::msg::Type::FILE_WRITE> writing;
+        Await<Copy, npos::sys::fs::msg::file::Close, npos::sys::fs::msg::Type::FILE_CLOSE> closing;
     };
 
 

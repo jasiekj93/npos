@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(DirCount)
 {
@@ -49,7 +49,7 @@ TEST(DirCount, ReadsFromTheOpenedDirectory)
     filesystem.answerDirOpen(fs::msg::Status::SUCCESS);
 
     CHECK_EQUAL(fs::msg::Type::DIR_READ, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
 }
 
 TEST(DirCount, CountsEveryEntryFilesAndDirectoriesAlike)
@@ -63,7 +63,7 @@ TEST(DirCount, CountsEveryEntryFilesAndDirectoriesAlike)
     filesystem.answerEndOfDirectory();
 
     CHECK_EQUAL(fs::msg::Type::DIR_CLOSE, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
     CHECK_EQUAL(0, api.responded.size());
     filesystem.answerDirClose();
 
@@ -212,7 +212,7 @@ TEST(DirCount, TakesNextRequestAfterFailure)
 
 TEST(DirCount, IgnoresResponsesWithoutRequest)
 {
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = fs::msg::Type::DIR_READ;
 
     count.handleResponse(message);
@@ -224,7 +224,7 @@ TEST(DirCount, IgnoresResponsesWithoutRequest)
 TEST(DirCount, IgnoresUnexpectedResponses)
 {
     count.handleRequest(request);
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = fs::msg::Type::STAT;
 
     count.handleResponse(message);

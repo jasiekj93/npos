@@ -10,9 +10,9 @@
 
 #include <etl/array.h>
 
-#include <libnpos/ipc/ServiceTask.hpp>
-#include <libnpos/ipc/SystemBus.hpp>
-#include <libnpos/fs/task/Littlefs.hpp>
+#include <libnpos/kernel/ipc/ServiceTask.hpp>
+#include <libnpos/kernel/ipc/SystemBus.hpp>
+#include <libnpos/littlefs/task/Littlefs.hpp>
 #include <libnpos/mdlwr/cli/program/Cp.hpp>
 #include <libnpos/mdlwr/cli/program/Mv.hpp>
 #include <libnpos/mdlwr/cli/program/Rm.hpp>
@@ -27,19 +27,19 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 namespace
 {
     // Sends requests like an application would and remembers the last response.
-    class Client : public npos::ipc::Service
+    class Client : public npos::kernel::ipc::Service
     {
     public:
-        using npos::ipc::Service::Service;
+        using npos::kernel::ipc::Service::Service;
 
-        void handleRequest(npos::ipc::Message&) override {}
-        bool acceptsRequest(npos::ipc::Message::Type) const override { return false; }
-        void handleResponse(npos::ipc::Message& message) override
+        void handleRequest(npos::kernel::ipc::Message&) override {}
+        bool acceptsRequest(npos::kernel::ipc::Message::Type) const override { return false; }
+        void handleResponse(npos::kernel::ipc::Message& message) override
         {
             response = message;
             answered = true;
@@ -48,7 +48,7 @@ namespace
         template<typename T>
         T& last() { return reinterpret_cast<T&>(response); }
 
-        npos::ipc::Message response;
+        npos::kernel::ipc::Message response;
         bool answered = false;
     };
 }
@@ -58,12 +58,12 @@ TEST_GROUP(Middleware)
 {
     mock::RamFlash flash;
     mock::FakeICache icache;
-    npos::ipc::SystemBusStatic<5, 16> bus{0};
-    fs::task::LittlefsStatic<8, 4> filesystem{2, bus, flash, &icache};
+    npos::kernel::ipc::SystemBusStatic<5, 16> bus{0};
+    npos::littlefs::task::LittlefsStatic<8, 4> filesystem{2, bus, flash, &icache};
     // A broadcast never returns to the port it comes from, so dir::Copy must not share a task with file::Copy.
-    npos::ipc::ServiceTaskStatic<8, 8, 4> tasks{1, bus};
-    npos::ipc::ServiceTaskStatic<8, 8, 4> directoryTask{1, bus};
-    npos::ipc::ServiceTaskStatic<8, 8, 4> applicationTask{1, bus};
+    npos::kernel::ipc::ServiceTaskStatic<8, 8, 4> tasks{1, bus};
+    npos::kernel::ipc::ServiceTaskStatic<8, 8, 4> directoryTask{1, bus};
+    npos::kernel::ipc::ServiceTaskStatic<8, 8, 4> applicationTask{1, bus};
 
     etl::array<uint8_t, 16> buffer;
     service::file::Copy fileCopy{tasks, etl::span<uint8_t>(buffer)};
@@ -112,8 +112,8 @@ TEST_GROUP(Middleware)
         {
             worked = false;
 
-            for(npos::nps::Task* task : { static_cast<npos::nps::Task*>(&filesystem), static_cast<npos::nps::Task*>(&tasks),
-                static_cast<npos::nps::Task*>(&directoryTask), static_cast<npos::nps::Task*>(&applicationTask) })
+            for(npos::kernel::nps::Task* task : { static_cast<npos::kernel::nps::Task*>(&filesystem), static_cast<npos::kernel::nps::Task*>(&tasks),
+                static_cast<npos::kernel::nps::Task*>(&directoryTask), static_cast<npos::kernel::nps::Task*>(&applicationTask) })
             {
                 if(task->isReady())
                 {
@@ -159,7 +159,7 @@ TEST_GROUP(Middleware)
     }
 
     // Runs a program until it exits.
-    int execute(npos::cli::Program& program, const char* args)
+    int execute(npos::console::Program& program, const char* args)
     {
         host.exitCount = 0;
         host.output.clear();

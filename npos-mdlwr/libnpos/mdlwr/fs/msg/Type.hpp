@@ -6,13 +6,13 @@
  * @date 18-11-2026
  */
 
-#include <libnpos/ipc/Message.hpp>
+#include <libnpos/kernel/ipc/Message.hpp>
 
 namespace npos::mdlwr::fs::msg 
 {
-    enum Type : ipc::Message::Type
+    enum Type : kernel::ipc::Message::Type
     {
-        FILE_COPY = ipc::DRIVER_MESSAGE_TYPE,
+        FILE_COPY = kernel::ipc::DRIVER_MESSAGE_TYPE,
         FILE_MOVE,
         FILE_READ,
         FILE_WRITE,

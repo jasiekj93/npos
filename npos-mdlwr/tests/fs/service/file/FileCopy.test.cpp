@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(FileCopy)
 {
@@ -64,11 +64,11 @@ TEST(FileCopy, MovesTheDataThroughTheBufferAndClosesBothFiles)
     openBoth();
 
     CHECK_EQUAL(fs::msg::Type::FILE_READ, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 0 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 0 }));
     filesystem.answerRead("abcd");
 
     CHECK_EQUAL(fs::msg::Type::FILE_WRITE, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
     MEMCMP_EQUAL("abcd", api.sent.front().input.data, 4);
     filesystem.answerWrite();
 
@@ -78,9 +78,9 @@ TEST(FileCopy, MovesTheDataThroughTheBufferAndClosesBothFiles)
 
     filesystem.answerRead("");
     CHECK_EQUAL(fs::msg::Type::FILE_CLOSE, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
     filesystem.answerClose();
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 0 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 0 }));
     CHECK_EQUAL(0, api.responded.size());
     filesystem.answerClose();
 
@@ -217,7 +217,7 @@ TEST(FileCopy, TakesNextRequestWhenDone)
 TEST(FileCopy, IgnoresUnexpectedResponses)
 {
     copy.handleRequest(request);
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = fs::msg::Type::FILE_READ;
 
     copy.handleResponse(message);

@@ -8,31 +8,31 @@
 
 #include <iostream>
 
-#include <libnpos/ipc/Service.hpp>
-#include <libnpos/fs/Api.hpp>
+#include <libnpos/kernel/ipc/Service.hpp>
+#include <libnpos/sys/fs/Api.hpp>
 
-class UserApplication : public npos::ipc::Service
+class UserApplication : public npos::kernel::ipc::Service
 {
 public:
 	UserApplication(Api& api) 
-        : npos::ipc::Service(api) 
+        : npos::kernel::ipc::Service(api) 
         {}
 
     void initialize() override
     {
-        npos::fs::api::file::open(*this, "hello.txt", npos::fs::Flags::WRITE_ONLY | npos::fs::Flags::CREATE );
+        npos::sys::fs::api::file::open(*this, "hello.txt", npos::sys::fs::Flags::WRITE_ONLY | npos::sys::fs::Flags::CREATE );
         std::cout << "UserApplication initialized." << std::endl;
     }
 
-    void handleRequest(npos::ipc::Message& message) override {}
+    void handleRequest(npos::kernel::ipc::Message& message) override {}
 
-    void handleResponse(npos::ipc::Message& message) override
+    void handleResponse(npos::kernel::ipc::Message& message) override
     {
-        if (message.type == npos::fs::msg::Type::FILE_OPEN) 
+        if (message.type == npos::sys::fs::msg::Type::FILE_OPEN) 
         {
-            auto& response = static_cast<npos::fs::msg::file::Open&>(message);
+            auto& response = static_cast<npos::sys::fs::msg::file::Open&>(message);
 
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 std::cout << "File opened." << std::endl;
                 devOid = response.getOpened();
@@ -40,12 +40,12 @@ public:
                 if(not fileOpenedForReading)
                 {
                     std::cout << "Writing to file." << std::endl;
-                    npos::fs::api::file::write(*this, devOid, etl::span<const uint8_t>(reinterpret_cast<const uint8_t*>("Hello, World!"), 13));
+                    npos::sys::fs::api::file::write(*this, devOid, etl::span<const uint8_t>(reinterpret_cast<const uint8_t*>("Hello, World!"), 13));
                 }
                 else
                 {
                     std::cout << "Reading from file." << std::endl;
-                    npos::fs::api::file::read(*this, devOid, sizeof(buffer) - 1, etl::span<uint8_t>(reinterpret_cast<uint8_t*>(buffer), sizeof(buffer) - 1));
+                    npos::sys::fs::api::file::read(*this, devOid, sizeof(buffer) - 1, etl::span<uint8_t>(reinterpret_cast<uint8_t*>(buffer), sizeof(buffer) - 1));
                 }
             }
             else
@@ -55,14 +55,14 @@ public:
                 exit(1);
             }
         }
-        else if (message.type == npos::fs::msg::Type::FILE_WRITE) 
+        else if (message.type == npos::sys::fs::msg::Type::FILE_WRITE) 
         {
-            auto& response = static_cast<npos::fs::msg::file::Write&>(message);
+            auto& response = static_cast<npos::sys::fs::msg::file::Write&>(message);
 
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 std::cout << "File written successfully, now closing file." << std::endl;
-                npos::fs::api::file::close(*this, devOid);
+                npos::sys::fs::api::file::close(*this, devOid);
             }
             else
             {
@@ -71,18 +71,18 @@ public:
                 exit(1);
             }
         }
-        else if (message.type == npos::fs::msg::Type::FILE_CLOSE) 
+        else if (message.type == npos::sys::fs::msg::Type::FILE_CLOSE) 
         {
-            auto& response = static_cast<npos::fs::msg::file::Close&>(message);
+            auto& response = static_cast<npos::sys::fs::msg::file::Close&>(message);
 
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 std::cout << "File closed successfully." << std::endl;
 
                 if(not fileOpenedForReading)
                 {
                     std::cout << "Now opening for reading." << std::endl;
-                    npos::fs::api::file::open(*this, "hello.txt", npos::fs::Flags::READ_ONLY);
+                    npos::sys::fs::api::file::open(*this, "hello.txt", npos::sys::fs::Flags::READ_ONLY);
                     fileOpenedForReading = true;
                 }
                 else
@@ -99,17 +99,17 @@ public:
                 exit(1);
             }
         }
-        else if (message.type == npos::fs::msg::Type::FILE_READ) 
+        else if (message.type == npos::sys::fs::msg::Type::FILE_READ) 
         {
-            auto& response = static_cast<npos::fs::msg::file::Read&>(message);
+            auto& response = static_cast<npos::sys::fs::msg::file::Read&>(message);
 
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 buffer[response.getOutputLength()] = '\0';
                 std::cout << "File read successfully: " << buffer << std::endl;
 
                 std::cout << "Closing file after reading." << std::endl;
-                npos::fs::api::file::close(*this, devOid);
+                npos::sys::fs::api::file::close(*this, devOid);
             }
             else
             {
@@ -120,14 +120,14 @@ public:
         }
     }
 
-    bool acceptsRequest(npos::ipc::Message::Type type) const override
+    bool acceptsRequest(npos::kernel::ipc::Message::Type type) const override
     {
         return false;
     }
 
 private:
     etl::string_view devName;
-    npos::ipc::Oid devOid;
+    npos::kernel::ipc::Oid devOid;
     bool fileOpenedForReading = false;
     char buffer[128];
 };

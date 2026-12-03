@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(DirRemove)
 {
@@ -25,7 +25,7 @@ TEST_GROUP(DirRemove)
         remove.initialize();
     }
 
-    void expect(npos::ipc::Message::Type type, const char* path)
+    void expect(npos::kernel::ipc::Message::Type type, const char* path)
     {
         CHECK_EQUAL(type, filesystem.nextType());
         STRCMP_EQUAL(path, filesystem.nextPath());
@@ -39,11 +39,11 @@ TEST(DirRemove, RemovesEmptyDirectory)
     expect(fs::msg::Type::DIR_OPEN, "/d");
     filesystem.answerDirOpen(fs::msg::Status::SUCCESS);
     CHECK_EQUAL(fs::msg::Type::DIR_READ, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
     filesystem.answerEndOfDirectory();
 
     CHECK_EQUAL(fs::msg::Type::DIR_CLOSE, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 1 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 1 }));
     filesystem.answerDirClose();
 
     expect(fs::msg::Type::DIR_REMOVE, "/d");

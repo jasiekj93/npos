@@ -19,7 +19,10 @@ $(wildcard */*.cpp) \
 # Includes
 cxx_includes := \
 -I. \
--I$(project_dir)/npos \
+-I$(project_dir)/npos-driver \
+-I$(project_dir)/npos-littlefs \
+-I$(project_dir)/npos-sys \
+-I$(project_dir)/npos-kernel \
 
 # Defines
 cxx_defs := \

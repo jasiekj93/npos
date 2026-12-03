@@ -6,24 +6,24 @@
  * @date 24-11-2026
  */
 
-#include <libnpos/ipc/Service.hpp>
-#include <libnpos/ipc/MessageStore.hpp>
-#include <libnpos/fs/Api.hpp>
+#include <libnpos/kernel/ipc/Service.hpp>
+#include <libnpos/kernel/ipc/MessageStore.hpp>
+#include <libnpos/sys/fs/Api.hpp>
 #include <libnpos/mdlwr/fs/msg/dir/Count.hpp>
 
 namespace npos::mdlwr::fs::service::dir
 {
-    class Count : public ipc::Service
+    class Count : public kernel::ipc::Service
     {
     public:
         Count(Api& api) 
-            : ipc::Service(api)
+            : kernel::ipc::Service(api)
             , currentRequest(*this)
         {
 
         }
 
-        void handleRequest(ipc::Message& message) override
+        void handleRequest(kernel::ipc::Message& message) override
         {
             auto& request = static_cast<msg::dir::Count&>(message);
 
@@ -33,75 +33,75 @@ namespace npos::mdlwr::fs::service::dir
             currentRequest.store(request);
             count = 0;
             operationError = false;
-            npos::fs::api::dir::open(*this, request.getPath());
+            npos::sys::fs::api::dir::open(*this, request.getPath());
         }
 
-        void handleResponse(ipc::Message& message) override
+        void handleResponse(kernel::ipc::Message& message) override
         {
             if(not currentRequest.hasValue()) 
                 return;
 
             switch(message.type)
             {
-                case npos::fs::msg::Type::DIR_OPEN:
-                    onDirOpen(static_cast<npos::fs::msg::dir::Open&>(message));
+                case npos::sys::fs::msg::Type::DIR_OPEN:
+                    onDirOpen(static_cast<npos::sys::fs::msg::dir::Open&>(message));
                     break;
-                case npos::fs::msg::Type::DIR_READ:
-                    onDirRead(static_cast<npos::fs::msg::dir::Read&>(message));
+                case npos::sys::fs::msg::Type::DIR_READ:
+                    onDirRead(static_cast<npos::sys::fs::msg::dir::Read&>(message));
                     break;
-                case npos::fs::msg::Type::DIR_CLOSE:
-                    onDirClose(static_cast<npos::fs::msg::dir::Close&>(message));
+                case npos::sys::fs::msg::Type::DIR_CLOSE:
+                    onDirClose(static_cast<npos::sys::fs::msg::dir::Close&>(message));
                     break;
                 default:
                     break;
             }
         }
 
-        bool acceptsRequest(ipc::Message::Type type) const override
+        bool acceptsRequest(kernel::ipc::Message::Type type) const override
         {
             return type == msg::Type::DIR_COUNT;
         }
 
     protected:
-        void onDirOpen(npos::fs::msg::dir::Open& response)
+        void onDirOpen(npos::sys::fs::msg::dir::Open& response)
         {
-            if(response.getStatus() == npos::fs::msg::Status::LOCKED)
+            if(response.getStatus() == npos::sys::fs::msg::Status::LOCKED)
                 return api.respond(currentRequest.release()->setStatus(msg::Status::BUSY));
-            else if(response.getStatus() == npos::fs::msg::Status::NOT_A_DIRECTORY)
+            else if(response.getStatus() == npos::sys::fs::msg::Status::NOT_A_DIRECTORY)
                 return api.respond(currentRequest.release()->setStatus(msg::Status::NOT_A_DIRECTORY));
-            else if(response.getStatus() == npos::fs::msg::Status::NO_DIR_ENTRY)
+            else if(response.getStatus() == npos::sys::fs::msg::Status::NO_DIR_ENTRY)
                 return api.respond(currentRequest.release()->setStatus(msg::Status::DIR_NOT_FOUND));
-            else if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            else if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 directory = response.getOpened();
-                npos::fs::api::dir::read(*this, directory, info);
+                npos::sys::fs::api::dir::read(*this, directory, info);
             }
             else
                 api.respond(currentRequest.release()->setStatus(msg::Status::DEVICE_ERROR));
         }
 
-        void onDirRead(npos::fs::msg::dir::Read& response)
+        void onDirRead(npos::sys::fs::msg::dir::Read& response)
         {
-            if(response.getStatus() == npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() == npos::sys::fs::msg::Status::SUCCESS)
             {
                 ++count;
-                npos::fs::api::dir::read(*this, directory, info);
+                npos::sys::fs::api::dir::read(*this, directory, info);
             }
-            else if(response.getStatus() == npos::fs::msg::Status::END_OF_DIRECTORY)
-                npos::fs::api::dir::close(*this, directory);
+            else if(response.getStatus() == npos::sys::fs::msg::Status::END_OF_DIRECTORY)
+                npos::sys::fs::api::dir::close(*this, directory);
             else
             {
                 operationError = true;
-                npos::fs::api::dir::close(*this, directory);
+                npos::sys::fs::api::dir::close(*this, directory);
             }
 
         }
 
-        void onDirClose(npos::fs::msg::dir::Close& response)
+        void onDirClose(npos::sys::fs::msg::dir::Close& response)
         {
             auto* request = currentRequest.release();
 
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 operationError = true;
 
             if(operationError)
@@ -119,9 +119,9 @@ namespace npos::mdlwr::fs::service::dir
         }
 
     private:
-        ipc::MessageStore<msg::dir::Count> currentRequest;
-        ipc::Oid directory;
-        npos::fs::Info info;
+        kernel::ipc::MessageStore<msg::dir::Count> currentRequest;
+        kernel::ipc::Oid directory;
+        npos::sys::fs::Info info;
         unsigned count;
         bool operationError;
     };

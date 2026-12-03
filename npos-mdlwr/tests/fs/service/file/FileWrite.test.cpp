@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(FileWrite)
 {
@@ -51,7 +51,7 @@ TEST(FileWrite, WritesTheWholeInputAndClosesTheFile)
     filesystem.answerOpen(fs::msg::Status::SUCCESS);
 
     CHECK_EQUAL(fs::msg::Type::FILE_WRITE, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == (npos::ipc::Oid{ 5, 0 }));
+    CHECK_TRUE(filesystem.nextRecipient() == (npos::kernel::ipc::Oid{ 5, 0 }));
     MEMCMP_EQUAL("hello", api.sent.front().input.data, 5);
     filesystem.answerWrite();
 

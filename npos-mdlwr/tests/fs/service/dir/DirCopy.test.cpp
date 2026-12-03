@@ -11,7 +11,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(DirCopy)
 {
@@ -25,7 +25,7 @@ TEST_GROUP(DirCopy)
         copy.initialize();
     }
 
-    void expect(npos::ipc::Message::Type type, const char* path)
+    void expect(npos::kernel::ipc::Message::Type type, const char* path)
     {
         CHECK_EQUAL(type, filesystem.nextType());
         STRCMP_EQUAL(path, filesystem.nextPath());
@@ -79,7 +79,7 @@ TEST(DirCopy, FilesAreCopiedByTheFileCopyService)
     filesystem.answerDirRead(fs::msg::Status::SUCCESS, fs::Info::FILE, "f");
 
     CHECK_EQUAL(msg::Type::FILE_COPY, filesystem.nextType());
-    CHECK_TRUE(filesystem.nextRecipient() == npos::ipc::NULL_OID);
+    CHECK_TRUE(filesystem.nextRecipient() == npos::kernel::ipc::NULL_OID);
     auto message = api.sent.front();
     auto& fileCopy = reinterpret_cast<msg::file::Copy&>(message);
     STRCMP_EQUAL("/a/f", fileCopy.getOldPath().data());

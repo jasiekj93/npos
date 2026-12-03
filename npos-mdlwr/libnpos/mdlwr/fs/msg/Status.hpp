@@ -6,11 +6,11 @@
  * @date 19-11-2026
  */
 
-#include <libnpos/ipc/Message.hpp>
+#include <libnpos/kernel/ipc/Message.hpp>
 
 namespace npos::mdlwr::fs::msg
 {
-    enum Status : ipc::Message::Status
+    enum Status : kernel::ipc::Message::Status
     {
         SUCCESS = 0,
         FILE_NOT_FOUND,

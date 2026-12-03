@@ -40,11 +40,11 @@ namespace npos::mdlwr::fs::service::file
 
             current.store(request);
             output = request.getOutput();
-            file = ipc::NULL_OID;
+            file = kernel::ipc::NULL_OID;
             size = total = 0;
             result = msg::Status::SUCCESS;
 
-            npos::fs::api::file::open(*this, utils::view(path), npos::fs::Flags::READ_ONLY);
+            npos::sys::fs::api::file::open(*this, utils::view(path), npos::sys::fs::Flags::READ_ONLY);
             return OPENING;
         }
 
@@ -57,9 +57,9 @@ namespace npos::mdlwr::fs::service::file
             STATES
         };
 
-        ID onOpened(npos::fs::msg::file::Open& response)
+        ID onOpened(npos::sys::fs::msg::file::Open& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return respond(utils::fromFsStatus(response.getStatus(), msg::Status::FILE_NOT_FOUND));
 
             file = response.getOpened();
@@ -71,9 +71,9 @@ namespace npos::mdlwr::fs::service::file
             return (size == 0) ? close(msg::Status::SUCCESS) : readNext();
         }
 
-        ID onRead(npos::fs::msg::file::Read& response)
+        ID onRead(npos::sys::fs::msg::file::Read& response)
         {
-            if(response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 return close(utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR));
 
             total += response.getOutputLength();
@@ -85,9 +85,9 @@ namespace npos::mdlwr::fs::service::file
             return readNext();
         }
 
-        ID onClosed(npos::fs::msg::file::Close& response)
+        ID onClosed(npos::sys::fs::msg::file::Close& response)
         {
-            if(result == msg::Status::SUCCESS and response.getStatus() != npos::fs::msg::Status::SUCCESS)
+            if(result == msg::Status::SUCCESS and response.getStatus() != npos::sys::fs::msg::Status::SUCCESS)
                 result = utils::fromFsStatus(response.getStatus(), msg::Status::DEVICE_ERROR);
 
             return respond(result);
@@ -96,14 +96,14 @@ namespace npos::mdlwr::fs::service::file
         ID readNext()
         {
             auto remaining = size - total;
-            npos::fs::api::file::read(*this, file, remaining, etl::span<uint8_t>(output.data() + total, remaining));
+            npos::sys::fs::api::file::read(*this, file, remaining, etl::span<uint8_t>(output.data() + total, remaining));
             return READING;
         }
 
         ID close(msg::Status status)
         {
             result = status;
-            npos::fs::api::file::close(*this, file);
+            npos::sys::fs::api::file::close(*this, file);
             return CLOSING;
         }
 
@@ -117,15 +117,15 @@ namespace npos::mdlwr::fs::service::file
 
         utils::Path path;
         etl::span<uint8_t> output;
-        ipc::Oid file = ipc::NULL_OID;
+        kernel::ipc::Oid file = kernel::ipc::NULL_OID;
         size_t size = 0;
         size_t total = 0;
         msg::Status result = msg::Status::SUCCESS;
 
         State* states[STATES] = {};
         Idle idle;
-        Await<Read, npos::fs::msg::file::Open, npos::fs::msg::Type::FILE_OPEN> opening;
-        Await<Read, npos::fs::msg::file::Read, npos::fs::msg::Type::FILE_READ> reading;
-        Await<Read, npos::fs::msg::file::Close, npos::fs::msg::Type::FILE_CLOSE> closing;
+        Await<Read, npos::sys::fs::msg::file::Open, npos::sys::fs::msg::Type::FILE_OPEN> opening;
+        Await<Read, npos::sys::fs::msg::file::Read, npos::sys::fs::msg::Type::FILE_READ> reading;
+        Await<Read, npos::sys::fs::msg::file::Close, npos::sys::fs::msg::Type::FILE_CLOSE> closing;
     };
 }

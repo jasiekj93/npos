@@ -8,16 +8,16 @@
 
 #include <chrono>
 
-#include <libnpos/dev/hal/SystemTick.hpp>
+#include <libnpos/driver/hal/SystemTick.hpp>
 
 namespace npos::emulator
 {
-    class SystemTick : public npos::dev::hal::SystemTick
+    class SystemTick : public npos::driver::hal::SystemTick
     {
     public:
-        npos::dev::Tick getTick() const override
+        npos::sys::dev::Tick getTick() const override
         {
-            return static_cast<npos::dev::Tick>(
+            return static_cast<npos::sys::dev::Tick>(
                 std::chrono::duration_cast<std::chrono::milliseconds>(
                     std::chrono::steady_clock::now().time_since_epoch()
                 ).count()

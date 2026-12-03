@@ -13,7 +13,7 @@
 #include <CppUTest/TestHarness.h>
 
 using namespace npos::mdlwr::fs;
-namespace fs = npos::fs;
+namespace fs = npos::sys::fs;
 
 TEST_GROUP(Cp)
 {
@@ -22,7 +22,7 @@ TEST_GROUP(Cp)
     npos::mdlwr::cli::program::Cp cp{api};
     mock::Filesystem filesystem{cp, api};
 
-    void expect(npos::ipc::Message::Type type, const char* path)
+    void expect(npos::kernel::ipc::Message::Type type, const char* path)
     {
         CHECK_EQUAL(type, filesystem.nextType());
         STRCMP_EQUAL(path, filesystem.nextPath());
@@ -264,7 +264,7 @@ TEST(Cp, CanBeStartedAgain)
 
 TEST(Cp, IgnoresUnexpectedResponses)
 {
-    npos::ipc::Message message;
+    npos::kernel::ipc::Message message;
     message.type = msg::Type::FILE_COPY;
     cp.handleResponse(message);
 

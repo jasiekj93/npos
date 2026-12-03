@@ -8,11 +8,11 @@
 
 #include <iostream>
 
-#include <libnpos/dev/hal/Led.hpp>
+#include <libnpos/driver/hal/Led.hpp>
 
 namespace npos::emulator
 {
-    class Led : public npos::dev::hal::Led
+    class Led : public npos::driver::hal::Led
     {
     public:
         explicit Led(bool verbose = false) : verbose(verbose) {}

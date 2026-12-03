@@ -11,12 +11,12 @@
 #include <deque>
 #include <mutex>
 
-#include <libnpos/dev/hal/Uart.hpp>
+#include <libnpos/driver/hal/Uart.hpp>
 
 namespace npos::emulator
 {
     // Connect two UART endpoints for in-process communication.
-    class InterconnectUart : public npos::dev::hal::UartInterrupt
+    class InterconnectUart : public npos::driver::hal::UartInterrupt
     {
     public:
         bool init() override
@@ -93,7 +93,7 @@ namespace npos::emulator
             interruptMutex.lock();
         }
 
-        void setHandler(npos::dev::hal::InterruptHandler* handler) override
+        void setHandler(npos::driver::hal::InterruptHandler* handler) override
         {
             std::lock_guard<std::mutex> lock(interruptMutex);
             interruptHandler = handler;
@@ -157,7 +157,7 @@ namespace npos::emulator
         {
             std::lock_guard<std::mutex> lock(interruptMutex);
             if(interruptHandler)
-                interruptHandler->handleInterrupt({npos::dev::hal::Interrupt::Type::UART, event});
+                interruptHandler->handleInterrupt({npos::driver::hal::Interrupt::Type::UART, event});
         }
 
         std::mutex stateMutex;
@@ -167,6 +167,6 @@ namespace npos::emulator
         uint8_t* pendingData = nullptr;
         size_t pendingSize = 0;
         std::deque<uint8_t> receivedData;
-        npos::dev::hal::InterruptHandler* interruptHandler = nullptr;
+        npos::driver::hal::InterruptHandler* interruptHandler = nullptr;
     };
 }
