@@ -7,8 +7,9 @@
 #include "mock/FakeHost.hpp"
 #include "mock/Filesystem.hpp"
 
-#include <libnpos/mdlwr/cli/program/Mv.hpp>
+#include <libnpos/mdlwr/console/program/Mv.hpp>
 #include <libnpos/mdlwr/fs/msg/dir/Move.hpp>
+#include <libnpos/mdlwr/fs/msg/file/Move.hpp>
 
 #include <CppUTest/TestHarness.h>
 
@@ -19,7 +20,7 @@ TEST_GROUP(Mv)
 {
     mock::RecordingApi api;
     mock::FakeHost host;
-    npos::mdlwr::cli::program::Mv mv{api};
+    npos::mdlwr::console::program::Mv mv{api};
     mock::Filesystem filesystem{mv, api};
 
     // Starts the program and answers the checks of the destination and of the first source.

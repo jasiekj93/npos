@@ -7,7 +7,7 @@
 #include "mock/FakeHost.hpp"
 #include "mock/Filesystem.hpp"
 
-#include <libnpos/mdlwr/cli/program/Cp.hpp>
+#include <libnpos/mdlwr/console/program/Cp.hpp>
 #include <libnpos/mdlwr/fs/msg/dir/Copy.hpp>
 
 #include <CppUTest/TestHarness.h>
@@ -19,7 +19,7 @@ TEST_GROUP(Cp)
 {
     mock::RecordingApi api;
     mock::FakeHost host;
-    npos::mdlwr::cli::program::Cp cp{api};
+    npos::mdlwr::console::program::Cp cp{api};
     mock::Filesystem filesystem{cp, api};
 
     void expect(npos::kernel::ipc::Message::Type type, const char* path)

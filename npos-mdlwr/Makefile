@@ -19,7 +19,14 @@ external_dir := $(project_dir)/external
 
 # Sources 
 cxx_sources :=  \
-$(wildcard libnpos-mdlwr/*.cpp) \
+$(wildcard libnpos/mdlwr/console/program/*.cpp) \
+$(wildcard libnpos/mdlwr/console/utils/*.cpp) \
+$(wildcard libnpos/mdlwr/dev/*.cpp) \
+$(wildcard libnpos/mdlwr/dev/service/*.cpp) \
+$(wildcard libnpos/mdlwr/fs/*.cpp) \
+$(wildcard libnpos/mdlwr/fs/service/dir/*.cpp) \
+$(wildcard libnpos/mdlwr/fs/service/file/*.cpp) \
+$(wildcard libnpos/mdlwr/fs/utils/*.cpp) \
 
 # c_sources := \
 

@@ -7,7 +7,7 @@
 #include "mock/FakeHost.hpp"
 #include "mock/Filesystem.hpp"
 
-#include <libnpos/mdlwr/cli/program/Rm.hpp>
+#include <libnpos/mdlwr/console/program/Rm.hpp>
 #include <libnpos/mdlwr/fs/msg/dir/Remove.hpp>
 
 #include <CppUTest/TestHarness.h>
@@ -19,7 +19,7 @@ TEST_GROUP(Rm)
 {
     mock::RecordingApi api;
     mock::FakeHost host;
-    npos::mdlwr::cli::program::Rm rm{api};
+    npos::mdlwr::console::program::Rm rm{api};
     mock::Filesystem filesystem{rm, api};
 
     void start(const char* args, fs::Info::Type type)

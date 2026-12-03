@@ -14,7 +14,7 @@ external_dir := $(project_dir)/external
 # Sources 
 cxx_sources :=  \
 $(wildcard *.cpp) \
-$(wildcard cli/program/*.cpp) \
+$(wildcard console/program/*.cpp) \
 $(wildcard dev/service/*.cpp) \
 $(wildcard fs/service/*.cpp) \
 $(wildcard fs/service/dir/*.cpp) \

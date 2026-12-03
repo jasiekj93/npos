@@ -1,18 +1,16 @@
-#pragma once
-
 /**
- * @file Text.hpp
+ * @file TextUtils.cpp
  * @author Adrian Szczepanski
  * @date 18-11-2026
  */
 
-#include <libnpos/kernel/ipc/Message.hpp>
-#include <libnpos/mdlwr/dev/msg/FileHash.hpp>
-#include <libnpos/mdlwr/fs/msg/Status.hpp>
+#include "Text.hpp"
 
-namespace npos::mdlwr::cli::utils::text
+#include <libnpos/kernel/ipc/Message.hpp>
+
+namespace npos::mdlwr::console::utils::text
 {
-    inline const char* describe(mdlwr::fs::msg::Status status)
+    const char* describe(mdlwr::fs::msg::Status status)
     {
         // Nobody serves the request: the bus or the service task answers with its own status.
         if(status == npos::kernel::ipc::Message::STATUS_MESSAGE_NOT_SUPPORTED or
@@ -39,7 +37,7 @@ namespace npos::mdlwr::cli::utils::text
         }
     }
 
-    inline const char* describe(mdlwr::dev::msg::FileHash::Status status)
+    const char* describe(mdlwr::dev::msg::FileHash::Status status)
     {
         using Status = mdlwr::dev::msg::FileHash;
 

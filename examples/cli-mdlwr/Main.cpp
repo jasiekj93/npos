@@ -36,10 +36,10 @@
 #include <libnpos/mdlwr/fs/service/dir/Move.hpp>
 #include <libnpos/mdlwr/fs/service/dir/Remove.hpp>
 #include <libnpos/mdlwr/dev/service/FileHash.hpp>
-#include <libnpos/mdlwr/cli/program/Cp.hpp>
-#include <libnpos/mdlwr/cli/program/Mv.hpp>
-#include <libnpos/mdlwr/cli/program/Rm.hpp>
-#include <libnpos/mdlwr/cli/program/Sha256sum.hpp>
+#include <libnpos/mdlwr/console/program/Cp.hpp>
+#include <libnpos/mdlwr/console/program/Mv.hpp>
+#include <libnpos/mdlwr/console/program/Rm.hpp>
+#include <libnpos/mdlwr/console/program/Sha256sum.hpp>
 
 #include <libnpos/emulator/Flash.hpp>
 #include <libnpos/emulator/ICache.hpp>
@@ -169,13 +169,13 @@ int main(int argc, char* argv[])
 	npos::console::program::Random random(terminalTask);
 	assert(terminalTask.addProgram(random));
 
-	npos::mdlwr::cli::program::Rm rm(terminalTask);
+	npos::mdlwr::console::program::Rm rm(terminalTask);
 	assert(terminalTask.addProgram(rm));
 
-	npos::mdlwr::cli::program::Mv mv(terminalTask);
+	npos::mdlwr::console::program::Mv mv(terminalTask);
 	assert(terminalTask.addProgram(mv));
 
-	npos::mdlwr::cli::program::Cp cp(terminalTask);
+	npos::mdlwr::console::program::Cp cp(terminalTask);
 	assert(terminalTask.addProgram(cp));
 
 	npos::console::program::Rmdir rmdir(terminalTask);
@@ -184,7 +184,7 @@ int main(int argc, char* argv[])
 	npos::console::program::Touch touch(terminalTask);
 	assert(terminalTask.addProgram(touch));
 
-	npos::mdlwr::cli::program::Sha256sum sha256sum(terminalTask);
+	npos::mdlwr::console::program::Sha256sum sha256sum(terminalTask);
 	assert(terminalTask.addProgram(sha256sum));
 
 	scheduler.start();

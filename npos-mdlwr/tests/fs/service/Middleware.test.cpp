@@ -13,9 +13,9 @@
 #include <libnpos/kernel/ipc/ServiceTask.hpp>
 #include <libnpos/kernel/ipc/SystemBus.hpp>
 #include <libnpos/littlefs/task/Littlefs.hpp>
-#include <libnpos/mdlwr/cli/program/Cp.hpp>
-#include <libnpos/mdlwr/cli/program/Mv.hpp>
-#include <libnpos/mdlwr/cli/program/Rm.hpp>
+#include <libnpos/mdlwr/console/program/Cp.hpp>
+#include <libnpos/mdlwr/console/program/Mv.hpp>
+#include <libnpos/mdlwr/console/program/Rm.hpp>
 #include <libnpos/mdlwr/fs/service/dir/Copy.hpp>
 #include <libnpos/mdlwr/fs/service/dir/Move.hpp>
 #include <libnpos/mdlwr/fs/service/dir/Remove.hpp>
@@ -75,9 +75,9 @@ TEST_GROUP(Middleware)
     service::dir::Remove dirRemove{directoryTask};
     Client client{applicationTask};
     mock::FakeHost host;
-    npos::mdlwr::cli::program::Cp cp{applicationTask};
-    npos::mdlwr::cli::program::Mv mv{applicationTask};
-    npos::mdlwr::cli::program::Rm rm{applicationTask};
+    npos::mdlwr::console::program::Cp cp{applicationTask};
+    npos::mdlwr::console::program::Mv mv{applicationTask};
+    npos::mdlwr::console::program::Rm rm{applicationTask};
 
     void setup() override
     {

@@ -7,7 +7,8 @@
 #include "mock/FakeHost.hpp"
 #include "mock/Filesystem.hpp"
 
-#include <libnpos/mdlwr/cli/program/Sha256sum.hpp>
+#include <libnpos/mdlwr/console/program/Sha256sum.hpp>
+#include <libnpos/mdlwr/dev/msg/FileHash.hpp>
 
 #include <CppUTest/TestHarness.h>
 
@@ -22,7 +23,7 @@ TEST_GROUP(Sha256sum)
 {
     mock::RecordingApi api;
     mock::FakeHost host;
-    npos::mdlwr::cli::program::Sha256sum sha256sum{api};
+    npos::mdlwr::console::program::Sha256sum sha256sum{api};
     mock::Filesystem filesystem{sha256sum, api};
 
     // Answers the oldest request with the status, a digest of the bytes first, second, ... is written.
