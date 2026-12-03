@@ -45,6 +45,7 @@ library_names = \
 npos \
 npos-kernel \
 npos-sys \
+npos-cli \
 npos-mdlwr \
 npos-emulator \
 
@@ -59,5 +60,6 @@ include $(make_dir)/Main.mk
 # 	E.g.: if libproject-a depends on libproject-b write the line above:
 #	libproject-a: libproject-b
 npos-sys: npos-kernel
+npos-cli: npos-sys npos-kernel
 
 # Custom targets
