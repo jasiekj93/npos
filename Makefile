@@ -43,6 +43,7 @@ examples/cli-mdlwr \
 # Project libraries
 library_names = \
 npos \
+npos-kernel \
 npos-mdlwr \
 npos-emulator \
 
