@@ -46,6 +46,7 @@ npos \
 npos-kernel \
 npos-sys \
 npos-console \
+npos-littlefs \
 npos-mdlwr \
 npos-emulator \
 
@@ -61,5 +62,6 @@ include $(make_dir)/Main.mk
 #	libproject-a: libproject-b
 npos-sys: npos-kernel
 npos-console: npos-sys npos-kernel
+npos-littlefs: npos-sys npos-kernel
 
 # Custom targets
