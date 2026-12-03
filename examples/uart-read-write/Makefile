@@ -41,7 +41,7 @@ required_internal_libraries = \
 # libraries
 required_libraries = \
 npos-driver \
-npos-emulator \
+npos-driver-emulator \
 npos-sys \
 npos-kernel \
 

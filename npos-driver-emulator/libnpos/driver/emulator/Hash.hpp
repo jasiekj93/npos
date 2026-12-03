@@ -10,7 +10,7 @@
 
 #include <libnpos/driver/hal/Hash.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class Hash : public npos::driver::hal::Hash
     {

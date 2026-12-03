@@ -44,7 +44,7 @@ npos-mdlwr \
 npos-console \
 npos-littlefs \
 npos-driver \
-npos-emulator \
+npos-driver-emulator \
 npos-sys \
 npos-kernel \
 

@@ -42,7 +42,7 @@ required_internal_libraries = \
 required_libraries = \
 npos-littlefs \
 npos-driver \
-npos-emulator \
+npos-driver-emulator \
 npos-sys \
 npos-kernel \
 

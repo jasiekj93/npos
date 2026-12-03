@@ -10,7 +10,7 @@
 # supported_platforms := Pc32 Pc64 ArmA7-Linux ArmA9-Linux Rpi64
 
 # Target
-library_name := npos-emulator
+library_name := npos-driver-emulator
 
 # Directories
 project_dir ?= ..

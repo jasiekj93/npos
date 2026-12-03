@@ -28,11 +28,11 @@
 #include <libnpos/console/program/Rmdir.hpp>
 #include <libnpos/console/program/Touch.hpp>
 
-#include <libnpos/emulator/Flash.hpp>
-#include <libnpos/emulator/ICache.hpp>
-#include <libnpos/emulator/ConsoleUart.hpp>
-#include <libnpos/emulator/Rtc.hpp>
-#include <libnpos/emulator/SystemTick.hpp>
+#include <libnpos/driver/emulator/Flash.hpp>
+#include <libnpos/driver/emulator/ICache.hpp>
+#include <libnpos/driver/emulator/ConsoleUart.hpp>
+#include <libnpos/driver/emulator/Rtc.hpp>
+#include <libnpos/driver/emulator/SystemTick.hpp>
 
 int main(int argc, char* argv[])
 {
@@ -52,19 +52,19 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(deviceTask));
 	assert(systemBus.addPort(deviceTask));
 	
-	npos::emulator::Rtc rtc;
+	npos::driver::emulator::Rtc rtc;
 	npos::driver::service::RtcClock rtcService(deviceTask, rtc, "rtc");
 	assert(deviceTask.subscribe(rtcService));
 
 	//Timer
-	npos::emulator::SystemTick systemTick;
+	npos::driver::emulator::SystemTick systemTick;
 	npos::driver::task::TimerStatic<16> timerTask(TIMER_TASK_PRIORITY, systemTick, systemBus);
 	assert(scheduler.addTask(timerTask));
 	assert(systemBus.addPort(timerTask));
 
 	//Filesystem
-	npos::emulator::Flash flash;
-	npos::emulator::ICache icache;
+	npos::driver::emulator::Flash flash;
+	npos::driver::emulator::ICache icache;
 	npos::littlefs::task::LittlefsStatic<32, 8> filesystemTask(FILESYSTEM_TASK_PRIORITY, systemBus, flash, &icache);
 	assert(scheduler.addTask(filesystemTask));
 	assert(systemBus.addPort(filesystemTask));
@@ -74,7 +74,7 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(uartTask));
 	assert(systemBus.addPort(uartTask));
 
-	npos::emulator::ConsoleUart uart;
+	npos::driver::emulator::ConsoleUart uart;
 	npos::driver::InterruptService::InterruptQueue<16> uartInterruptQueue;
 	npos::driver::service::UartInterrupt uartService(uartTask, uartInterruptQueue, uart, "uart0");
 	assert(uartTask.subscribe(uartService));

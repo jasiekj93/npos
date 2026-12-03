@@ -10,7 +10,7 @@
 
 #include <libnpos/driver/hal/Power.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class Power : public npos::driver::hal::Power
     {

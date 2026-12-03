@@ -10,7 +10,7 @@
 
 #include <libnpos/driver/hal/Led.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class Led : public npos::driver::hal::Led
     {

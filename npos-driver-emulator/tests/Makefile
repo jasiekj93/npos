@@ -4,7 +4,7 @@
 # ------------------------------------------------
 
 # Target
-tested_library_name := npos-emulator
+tested_library_name := npos-driver-emulator
 
 # Directories
 project_dir ?= ../..

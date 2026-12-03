@@ -13,7 +13,7 @@
 
 #include <libnpos/driver/hal/Uart.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     // Connect two UART endpoints for in-process communication.
     class InterconnectUart : public npos::driver::hal::UartInterrupt

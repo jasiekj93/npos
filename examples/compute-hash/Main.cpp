@@ -12,7 +12,7 @@
 #include <libnpos/driver/InterruptServiceTask.hpp>
 #include <libnpos/driver/service/HashProcessor.hpp>
 
-#include <libnpos/emulator/Hash.hpp>
+#include <libnpos/driver/emulator/Hash.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -29,7 +29,7 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(deviceTask));
 	assert(systemBus.addPort(deviceTask));
 
-	npos::emulator::Hash hash(true);
+	npos::driver::emulator::Hash hash(true);
 	npos::driver::InterruptService::InterruptQueue<32> hashQueue;
 	npos::driver::service::HashProcessor hashService(deviceTask, hashQueue, hash, "hash");
 	assert(deviceTask.subscribe(hashService));

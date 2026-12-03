@@ -10,7 +10,7 @@
 
 #include <libnpos/driver/hal/SystemTick.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class SystemTick : public npos::driver::hal::SystemTick
     {

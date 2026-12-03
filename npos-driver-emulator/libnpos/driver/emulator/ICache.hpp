@@ -9,7 +9,7 @@
 
 #include <libnpos/littlefs/hal/ICache.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class ICache : public npos::littlefs::hal::ICache
     {

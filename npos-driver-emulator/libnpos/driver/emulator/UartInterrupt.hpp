@@ -10,7 +10,7 @@
 
 #include <libnpos/driver/hal/Uart.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class UartInterrupt : public npos::driver::hal::UartInterrupt
     {

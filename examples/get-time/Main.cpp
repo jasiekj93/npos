@@ -11,8 +11,8 @@
 #include <libnpos/kernel/ipc/ServiceTask.hpp>
 #include <libnpos/driver/service/RtcClock.hpp>
 
-#include <libnpos/emulator/Rtc.hpp>
-#include <libnpos/emulator/SystemTick.hpp>
+#include <libnpos/driver/emulator/Rtc.hpp>
+#include <libnpos/driver/emulator/SystemTick.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -29,7 +29,7 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(deviceTask));
 	assert(systemBus.addPort(deviceTask));
 
-	npos::emulator::Rtc rtc;
+	npos::driver::emulator::Rtc rtc;
 	npos::driver::service::RtcClock rtcService(deviceTask, rtc, "clock");
 	assert(deviceTask.subscribe(rtcService));
 

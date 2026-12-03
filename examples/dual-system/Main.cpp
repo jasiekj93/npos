@@ -11,7 +11,7 @@
 #include <libnpos/driver/service/RtcClock.hpp>
 #include <libnpos/kernel/nps/Scheduler.hpp>
 
-#include <libnpos/emulator/Rtc.hpp>
+#include <libnpos/driver/emulator/Rtc.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -40,7 +40,7 @@ int main(int argc, char* argv[])
 	assert(primarySystemBus.addPort(deviceTask));
 	assert(primaryScheduler.addTask(deviceTask));
 
-	npos::emulator::Rtc rtc;
+	npos::driver::emulator::Rtc rtc;
 	npos::driver::service::RtcClock rtcClock(deviceTask, rtc, "clock");
 	assert(deviceTask.subscribe(rtcClock));
 

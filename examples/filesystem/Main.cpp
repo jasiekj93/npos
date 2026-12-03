@@ -11,9 +11,9 @@
 #include <libnpos/kernel/ipc/ServiceTask.hpp>
 #include <libnpos/littlefs/task/Littlefs.hpp>
 
-#include <libnpos/emulator/Flash.hpp>
-#include <libnpos/emulator/ICache.hpp>
-#include <libnpos/emulator/SystemTick.hpp>
+#include <libnpos/driver/emulator/Flash.hpp>
+#include <libnpos/driver/emulator/ICache.hpp>
+#include <libnpos/driver/emulator/SystemTick.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -26,8 +26,8 @@ int main(int argc, char* argv[])
 	npos::kernel::ipc::SystemBusStatic<16, 64> systemBus(0);
 
 	//Filesystem
-	npos::emulator::Flash flash(true);
-	npos::emulator::ICache icache(true);
+	npos::driver::emulator::Flash flash(true);
+	npos::driver::emulator::ICache icache(true);
 	npos::littlefs::task::LittlefsStatic<32, 8> filesystemTask(FILESYSTEM_TASK_PRIORITY, systemBus, flash, &icache);
 	assert(scheduler.addTask(filesystemTask));
 	assert(systemBus.addPort(filesystemTask));

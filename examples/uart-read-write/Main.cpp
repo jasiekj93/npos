@@ -12,8 +12,8 @@
 #include <libnpos/driver/InterruptServiceTask.hpp>
 #include <libnpos/driver/service/UartInterrupt.hpp>
 
-#include <libnpos/emulator/UartInterrupt.hpp>
-#include <libnpos/emulator/SystemTick.hpp>
+#include <libnpos/driver/emulator/UartInterrupt.hpp>
+#include <libnpos/driver/emulator/SystemTick.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -30,7 +30,7 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(deviceTask));
 	assert(systemBus.addPort(deviceTask));
 
-	npos::emulator::UartInterrupt uart(true);
+	npos::driver::emulator::UartInterrupt uart(true);
 	npos::driver::InterruptService::InterruptQueue<32> uartQueue;
 	npos::driver::service::UartInterrupt uartService(deviceTask, uartQueue, uart, "uart0");
 	assert(deviceTask.subscribe(uartService));

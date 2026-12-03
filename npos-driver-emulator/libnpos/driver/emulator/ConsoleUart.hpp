@@ -20,7 +20,7 @@
 
 #include <libnpos/driver/hal/Uart.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     // Uart backed by stdin/stdout; input is received asynchronously on a reader thread.
     class ConsoleUart : public npos::driver::hal::UartInterrupt

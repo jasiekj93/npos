@@ -11,7 +11,7 @@
 
 #include <libnpos/driver/hal/Uart.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     // Polling uart that accepts everything it is given and receives zeros.
     class UartPolling : public npos::driver::hal::UartPolling

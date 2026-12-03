@@ -15,7 +15,7 @@ Four libraries are built by the top level `Makefile`.
 |---|---|
 | `npos` | The core, header only, in `npos/libnpos/<module>` (see modules below) |
 | `npos-mdlwr` | Middleware: services doing `cp`/`mv`/`rm` like operations on the `fs` task (`mdlwr/fs/msg`, `mdlwr/fs/service`) and the terminal programs `cp`, `mv`, `rm`, `sha256sum` built on them (`mdlwr/console/program`) |
-| `npos-emulator` | HAL implementations for running on a PC |
+| `npos-driver-emulator` | HAL implementations for running on a PC |
 
 Modules of `npos`, included as `<libnpos/<module>/File.hpp>`:
 
@@ -41,7 +41,7 @@ make            # builds libraries, runs all unit tests (CppUTest), builds the e
 ```
 
 Unit tests of the core live in `npos/tests/<module>/` as `<Module>.test.cpp` and form one test program;
-`npos-emulator` have their own `tests`. Mocks are in `tests/mock`. Test file names must be unique
+`npos-driver-emulator` have their own `tests`. Mocks are in `tests/mock`. Test file names must be unique
 in the whole library, so a letter-suffix is added on a clash (e.g. `ApiDev.test.cpp`, `ApiFs.test.cpp`).
 New test directories must be listed in `npos/tests/Makefile`. A failing test fails the build.
 Output of the emulator is silent unless `verbose` is passed to a mock (the examples do that).
@@ -61,7 +61,7 @@ npos::ipc::ServiceTaskStatic<16, 16, 1> deviceTask(DEVICE_TASK_PRIORITY, systemB
 assert(scheduler.addTask(deviceTask)); //check that scheduler adds task
 assert(systemBus.addPort(deviceTask)); //check that system bus register task
 
-npos::emulator::Rtc rtc;
+npos::driver::emulator::Rtc rtc;
 npos::dev::service::RtcClock rtcService(deviceTask, rtc, "clock");
 assert(deviceTask.subscribe(rtcService)); //check that task subscribes service
 

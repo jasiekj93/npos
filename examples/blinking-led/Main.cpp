@@ -12,8 +12,8 @@
 #include <libnpos/driver/service/LedHandler.hpp>
 #include <libnpos/driver/task/Timer.hpp>
 
-#include <libnpos/emulator/Led.hpp>
-#include <libnpos/emulator/SystemTick.hpp>
+#include <libnpos/driver/emulator/Led.hpp>
+#include <libnpos/driver/emulator/SystemTick.hpp>
 #include "UserApplication.hpp"
 
 int main(int argc, char* argv[])
@@ -31,13 +31,13 @@ int main(int argc, char* argv[])
 	assert(scheduler.addTask(deviceTask));
 	assert(systemBus.addPort(deviceTask));
 
-	npos::emulator::Led led0(true);
+	npos::driver::emulator::Led led0(true);
 	etl::vector<npos::driver::hal::Led*, 1> leds { &led0 };
 	npos::driver::service::LedHandler ledHandler(deviceTask, leds, "leds");
 	assert(deviceTask.subscribe(ledHandler));
 
 	//Timer
-	npos::emulator::SystemTick systemTick;
+	npos::driver::emulator::SystemTick systemTick;
 	npos::driver::task::TimerStatic<16> timerTask(TIMER_TASK_PRIORITY, systemTick, systemBus);
 	assert(scheduler.addTask(timerTask));
 	assert(systemBus.addPort(timerTask));

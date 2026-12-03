@@ -8,7 +8,7 @@
 
 #include <libnpos/driver/hal/Rtc.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class Rtc : public npos::driver::hal::Rtc
     {

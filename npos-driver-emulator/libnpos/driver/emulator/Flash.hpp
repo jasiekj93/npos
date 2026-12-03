@@ -11,7 +11,7 @@
 
 #include <libnpos/littlefs/hal/Flash.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class Flash : public npos::littlefs::hal::Flash
     {

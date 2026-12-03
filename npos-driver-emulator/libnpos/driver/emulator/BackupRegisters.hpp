@@ -11,7 +11,7 @@
 
 #include <libnpos/driver/hal/BackupRegisters.hpp>
 
-namespace npos::emulator
+namespace npos::driver::emulator
 {
     class BackupRegisters : public npos::driver::hal::BackupRegisters
     {

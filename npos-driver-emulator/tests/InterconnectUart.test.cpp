@@ -1,4 +1,4 @@
-#include <libnpos/emulator/InterconnectUart.hpp>
+#include <libnpos/driver/emulator/InterconnectUart.hpp>
 
 #include <CppUTest/TestHarness.h>
 
@@ -20,8 +20,8 @@ namespace
 
 TEST_GROUP(InterconnectUart)
 {
-    npos::emulator::InterconnectUart first;
-    npos::emulator::InterconnectUart second;
+    npos::driver::emulator::InterconnectUart first;
+    npos::driver::emulator::InterconnectUart second;
     TestInterruptHandler firstHandler;
     TestInterruptHandler secondHandler;
 
@@ -87,7 +87,7 @@ TEST(InterconnectUart, ConnectsBothDirections)
 
 TEST(InterconnectUart, TransmitFailsWithoutConnectedInitializedPeer)
 {
-    npos::emulator::InterconnectUart unconnected;
+    npos::driver::emulator::InterconnectUart unconnected;
     const uint8_t byte = 1;
 
     CHECK_FALSE(unconnected.transmitIt(&byte, 1));
