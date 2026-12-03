@@ -1,0 +1,188 @@
+.chapter "Urządzenia (npos-driver)"
+.PP
+Biblioteka
+.B npos-driver
+(katalog
+.CW npos-driver/libnpos/driver ,
+przestrzeń nazw
+.CW npos::driver )
+udostępnia urządzenia sprzętowe jako serwisy. Każde urządzenie ma interfejs
+warstwy sprzętowej (HAL) w
+.CW hal/
+oraz serwis w
+.CW service/ ,
+a zasoby systemowe mają zadania w
+.CW task/ .
+Wiadomości i funkcje do obsługi urządzeń są w bibliotece
+.B npos-sys
+(rozdział
+.CW "API systemu (npos-sys)" ).
+
+.PP
+Zaletą tego rozwiązania jest przenaszalność aplikacji pomiędzy różnymi platformami sprzętowymi.
+Serwisy użytkownika komunikują się ze sprzętem poprzez wiadomości
+.CW sys::dev::msg ,
+a implementację HAL dostarcza platforma: biblioteka
+.B npos-driver-emulator
+na komputerze albo kod mikrokontrolera na urządzeniu.
+Również w przypadku, gdy interfejs HAL jest niekompatybilny z danym układem, użytkownik
+może opracować własne interfejsy i serwisy do ich obsługi. Ważne jest natomiast, aby zachować zgodność z mechanizmami komunikacji i zarządzania wiadomościami
+.CW sys::dev .
+Interfejsy HAL są w całości w nagłówkach.
+
+.subchapter "Serwisy urządzeń"
+.PP
+Serwis jest podłączany do
+.CW ServiceTask
+i otwierany po nazwie podanej w konstruktorze (patrz rozdział
+.CW "API systemu (npos-sys)" ).
+.TS
+center box;
+lb lb lb
+lw(3.2c) lw(3.4c) lw(7.8c).
+Serwis	T{
+HAL
+T}	T{
+Działanie
+T}
+service::RtcClock	T{
+hal::Rtc
+T}	T{
+odczyt i ustawienie czasu (wiadomość Clock)
+T}
+service::LedHandler	T{
+hal::Led
+T}	T{
+włączanie, wyłączanie i przełączanie diod (Led)
+T}
+service::BackupStore	T{
+hal::BackupRegisters
+T}	T{
+odczyt i zapis rejestrów podtrzymywanych (BackupRegisters)
+T}
+service::UartPolling	T{
+hal::UartPolling
+T}	T{
+odczyt i zapis bajtów na porcie szeregowym bez przerwań (Transciever)
+T}
+service::UartInterrupt	T{
+hal::UartInterrupt
+T}	T{
+jw., ale z przerwaniami (InterruptService)
+T}
+service::HashProcessor	T{
+hal::Hash
+T}	T{
+liczenie skrótu sprzętowo, z przerwaniami (InterruptService)
+T}
+service::Heartbeat	T{
+-
+T}	T{
+otwiera diodę i przełącza ją co zadaną liczbę tyknięć, jako sygnał działania systemu
+T}
+.TE
+.PP
+Implementacje serwisów są w plikach
+.CW .cpp .
+Interfejsy
+.CW hal::Power
+i
+.CW hal::Watchdog
+są wykorzystywane przez zadania i aplikację.
+Rozmiar skrótu określa
+.CW hal::Hash::DIGEST_SIZE .
+
+.subchapter "Obsługa przerwań"
+.PP
+W pliku 
+.CW libnpos/driver/hal/Interrupt.hpp
+zdefiniowana jest struktura przerwania.
+Interfejs
+.CW "Interruptable"
+służy do wyłączania przerwań na danym peryferium. 
+Z drugiej strony interfejs
+.CW "InterruptHandler"
+umożliwia obsługę przerwań generowanych przez peryferium.
+Przyjęto założenie, że jedno peryferium generuje przerwania dla jednego handlera.
+
+.PP
+Implementacją interfejsu
+.CW "InterruptHandler"
+jest
+.CW "InterruptService" .
+Jest to klasa dziedzicząca po zwykłym serwisie, jednak dodatkowo posiada kolejkę przerwań, która jest obsługiwana w sprzętowej procedurze obsługi
+przerwań 
+.I ISR ). (
+W celu uniknięcia zjawiska wyścigu, pomiędzy ISR, a standardową pracą procesora, 
+.CW "InterruptService"
+stosuje mechanizmy synchronizacji, aby zapewnić bezpieczny dostęp do kolejki przerwań zarówno z poziomu ISR, jak i standardowej pracy procesora.
+W tym celu peyferium musi implementować interfejs
+.CW "Interruptable" ", "
+aby możłiwe było wyłączenie przerwań na czas modyfikacji kolejki.
+.PP
+Kolejkę przerwań serwis dostaje jako referencję do
+.CW InterruptQueueInt .
+Cienki szablon
+.CW "InterruptServiceStatic<Service, QUEUE_SIZE>"
+tworzy kolejkę o podanym rozmiarze i przekazuje ją do konstruktora serwisu, dzięki czemu nie trzeba jej deklarować osobno.
+Alternatywnie można utworzyć kolejkę ręcznie (
+.CW "InterruptService::InterruptQueue<N>" ).
+
+.IP
+.B WAŻNE!
+Po stronie użytkownika spoczywa odpowiedzialność na właściwe zarządzanie przerwaniami, poprzez metody interfejsu 
+.CW "Interruptable"
+peryferium którego dotyczy!
+
+.PP
+Do zarządzania 
+.CW "InterruptService"
+służy klasa
+.CW "InterruptServiceTask" .
+Jest to specjalna implementacja klasycznego zadania 
+.CW "ServiceTask" ,
+który wywołuje odpowiednie metody serwisu przerwaniowego, do zarządzania przerwaniami.
+W pierwszej kolejności obsługiwane są zgłoszone przerwania każdego serwisu.
+Dopiero potem są przetwarzane wiadomości.
+Wariant z buforami o ustalonym rozmiarze to
+.CW "InterruptServiceTaskStatic<REQUEST_SIZE, RESPONSE_SIZE, SERVICES>" .
+
+.IP
+.B WAŻNE!
+Zadanie
+.CW "InterruptServiceTask"
+może subskrybować
+.B TYLKO
+serwisy 
+.CW "InterruptService" .
+Nie należy mieszać zwykłych serwisów z serwisami przerwaniowymi w ramach tego samego zadania!
+Jego metoda
+.CW subscribe()
+przyjmuje
+.CW InterruptService& ,
+więc kompilator odrzuci serwis, który nie jest przerwaniowy.
+
+.subchapter "Zadania specjalne"
+.PP
+W bibliotece zaimplementowane zostały także taski do obsługi timera i schedulera.
+Task
+.CW "task::Idle" "oraz"
+.CW "task::Watchdog"
+służą do obsługi odpowiednio trybu bezczynności procesora oraz nadzorowania poprawności działania systemu, zdefiniowane w
+.CW "nps::Scheduler" "."
+Są jednolinijkowe, dlatego pozostały w nagłówkach, co pozwala kompilatorowi je wstawić i skraca ich obsługę przez scheduler.
+
+.PP
+Task timera (
+.CW task::Timer ,
+wariant
+.CW task::TimerStatic<N> )
+służy do wysyłania zdarzeń związanych z upływem określonego czasu, umożliwiając w ten sposób realizację operacji czasowych w aplikacjach użytkownika.
+Sposób korzystania z timera zdefiniowany jest w API
+.CW sys::dev::api::timerRegister() .
+Możliwe jest skonfigurowanie timera cyklicznie, aby generował zdarzenia w regularnych odstępach czasu.
+Aby task działał dokładnie, konieczne jest zapewnienie odpowiedniej precyzji zegara systemowego
+.CW "hal::SystemTick"
+oraz wysokiego priorytetu taska timera.
+
+.bp

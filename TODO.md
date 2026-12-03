@@ -1,2 +1,2 @@
 # TODO
-* dokumentacja - readme i docs
+* posprzątanie starego npos

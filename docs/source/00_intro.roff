@@ -17,7 +17,10 @@ kompletny mechanizm komunikacji międzyprocesowej (IPC).
 W systmie zastosowano istotny rozdział pomiędzy podziałem czasu procesora (task), od
 logiki obsługi wiadomości międzyprocesowej (service).
 Ponadto oprogramowanie zawiera interfejs do komunikacji z systemem plików, 
-urządzeniami peryferyjnymi oraz konsolę systemową. Niniejszy dokument zawiera
+urządzeniami peryferyjnymi i logowaniem (biblioteka npos-sys), implementacje sterowników,
+system plików, konsolę systemową oraz warstwę middleware z operacjami wyższego poziomu
+(kopiowanie, przenoszenie, usuwanie, suma kontrolna). System jest podzielony na osobne biblioteki,
+tak aby aplikacja dołączała tylko to, czego potrzebuje. Niniejszy dokument zawiera
 opis najważniejszych elementów systemu jak również zasady tworzenia własnych 
 aplikacji na ten system.
 .AE

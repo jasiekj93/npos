@@ -1,0 +1,299 @@
+.chapter "Middleware (npos-mdlwr)"
+.PP
+Biblioteka
+.B npos-mdlwr
+(katalog
+.CW npos-mdlwr/libnpos/mdlwr ,
+przestrzeń nazw
+.CW npos::mdlwr )
+jest warstwą pośrednią pomiędzy aplikacją a podstawowym API systemu. System plików i urządzenia zapewniają tylko
+operacje elementarne (otwórz, czytaj, zapisz, zamknij). Operacje złożone, takie jak skopiowanie pliku, przeniesienie
+albo usunięcie katalogu razem z zawartością, wymagają całej serii takich żądań. Middleware zapewnia je w postaci
+gotowych serwisów, które aplikacja uruchamia w swoich zadaniach, oraz programów konsoli, które z nich korzystają.
+.PP
+Dla aplikacji operacja złożona wygląda jak każda inna wiadomość: wysyła jedno żądanie i dostaje jedną odpowiedź ze statusem.
+Cała seria żądań do systemu plików jest ukryta w serwisie, który realizuje ją jako maszynę stanów (
+.CW FsmService ).
+Biblioteka korzysta tylko z wiadomości
+.CW sys::fs
+i
+.CW sys::dev ,
+więc działa z dowolnym systemem plików i dowolnym sterownikiem skrótu, a do projektu dołącza się ją tylko wtedy, gdy
+aplikacja potrzebuje tych operacji.
+.PP
+Biblioteka zależy od
+.B npos-kernel ,
+.B npos-sys ,
+.B npos-console
+(programy i funkcje pomocnicze do tekstu) oraz
+.B npos-driver
+(rozmiar skrótu
+.CW hal::Hash::DIGEST_SIZE ).
+Zawiera trzy moduły o strukturze takiej samej jak w
+.B npos-sys :
+.IP_dot
+.CW fs
+- operacje na plikach i katalogach;
+.IP_dot
+.CW dev
+- suma kontrolna pliku;
+.IP_dot
+.CW console
+- programy konsoli i funkcje pomocnicze do ich budowy.
+
+.subchapter "Wiadomości i API"
+.PP
+Wiadomości leżą w zakresie
+.CW DRIVER_MESSAGE_TYPE
+(typy w
+.CW mdlwr::fs::msg::Type
+i
+.CW mdlwr::dev::msg::Type ).
+Funkcje do wysyłania żądań są w przestrzeniach
+.CW mdlwr::fs::api
+i
+.CW mdlwr::dev::api
+i, tak jak w
+.B npos-sys ,
+przyjmują serwis nadawcy jako pierwszy argument. Ich implementacje są w plikach
+.CW ApiFs.cpp
+i
+.CW ApiDev.cpp .
+.TS
+center box;
+lb lb lb
+lw(3.8c) lw(5.2c) lw(5.4c).
+Wiadomość	T{
+Funkcja API
+T}	T{
+Znaczenie
+T}
+fs::msg::file::Copy	T{
+fs::api::file::copy()
+T}	T{
+kopiuje plik, istniejący cel jest nadpisywany
+T}
+fs::msg::file::Move	T{
+fs::api::file::move()
+T}	T{
+przenosi plik, istniejący cel jest usuwany
+T}
+fs::msg::file::Read	T{
+fs::api::file::read()
+T}	T{
+odczytuje cały plik do bufora
+T}
+fs::msg::file::Write	T{
+fs::api::file::write()
+T}	T{
+zapisuje cały bufor do pliku (nowego, obciętego albo na końcu istniejącego)
+T}
+fs::msg::dir::Count	T{
+fs::api::dir::count()
+T}	T{
+zlicza wpisy katalogu
+T}
+fs::msg::dir::Copy	T{
+fs::api::dir::copy()
+T}	T{
+kopiuje katalog wraz z zawartością
+T}
+fs::msg::dir::Move	T{
+fs::api::dir::move()
+T}	T{
+przenosi katalog wraz z zawartością przez zmianę nazwy
+T}
+fs::msg::dir::Remove	T{
+fs::api::dir::remove()
+T}	T{
+usuwa katalog wraz z zawartością
+T}
+dev::msg::FileHash	T{
+dev::api::fileHash()
+T}	T{
+liczy skrót pliku na urządzeniu skrótu
+T}
+.TE
+.PP
+Odpowiedź niesie status. Statusy operacji na plikach i katalogach to
+.CW mdlwr::fs::msg::Status :
+.CW SUCCESS
+(zero),
+.CW FILE_NOT_FOUND ,
+.CW DIR_NOT_FOUND ,
+.CW DEVICE_ERROR ,
+.CW BUFFER_TOO_SMALL ,
+.CW BUSY ,
+.CW ALREADY_EXISTS ,
+.CW NOT_A_FILE ,
+.CW NOT_A_DIRECTORY ,
+.CW NO_SPACE_LEFT
+i
+.CW INVALID_PATH .
+Wiadomość
+.CW FileHash
+ma własne statusy (
+.CW msg::FileHash::Status ).
+.PP
+Żądania middleware nie mają adresata: serwis, który je obsłuży, jest wybierany po typie wiadomości
+(
+.CW acceptsRequest() ).
+Ponieważ rozgłoszenie nie trafia do portu nadawcy, serwisy i klient muszą działać w
+.B różnych
+zadaniach.
+
+.subchapter "Serwisy"
+.PP
+Serwisy operacji na plikach i katalogach dziedziczą po
+.CW "fs::service::Operation<Request>" ,
+który jest maszyną stanów z jednym stanem spoczynkowym
+.CW IDLE
+i stanami oczekiwania na odpowiedź systemu plików. Serwis obsługuje jedno żądanie naraz: żądanie
+dostarczone w stanie innym niż
+.CW IDLE
+dostaje odpowiedź
+.CW BUSY .
+Po zakończeniu operacji, także nieudanej, serwis zamyka otwarte pliki i katalogi, a dopiero potem odpowiada.
+Żądanie jest przechowywane w
+.CW MessageStore ,
+więc przez cały czas operacji bufor klienta musi istnieć.
+.TS
+center box;
+lb lb
+lw(5.2c) lw(9.2c).
+Serwis	T{
+Działanie
+T}
+fs::service::file::Read	T{
+odczytuje cały plik do bufora żądania, BUFFER_TOO_SMALL gdy się nie mieści
+T}
+fs::service::file::Write	T{
+zapisuje dane żądania do pliku, tworzy go, gdy nie istnieje
+T}
+fs::service::file::Copy	T{
+otwiera oba pliki i przenosi dane przez bufor serwisu
+T}
+fs::service::file::Move	T{
+usuwa istniejący cel i zmienia nazwę źródła
+T}
+fs::service::dir::Count	T{
+otwiera katalog i zlicza wpisy
+T}
+fs::service::dir::Copy	T{
+tworzy katalog docelowy i kopiuje zawartość, wchodząc w podkatalogi (głębokość do MAX_DEPTH = 16)
+T}
+fs::service::dir::Move	T{
+zmienia nazwę katalogu, cel nie może istnieć
+T}
+fs::service::dir::Remove	T{
+usuwa zawartość, a potem katalog. Jednocześnie otwarty jest tylko jeden katalog, a jedyną pamięcią przejścia jest ścieżka
+T}
+dev::service::FileHash	T{
+liczy skrót pliku na urządzeniu o podanej nazwie, porcjami przez bufor serwisu
+T}
+.TE
+.PP
+Serwisy, które potrzebują bufora (
+.CW file::Copy ,
+.CW dev::FileHash ),
+są bezszablonowe i przyjmują go jako
+.CW etl::span<uint8_t> .
+Dla zwykłej tablicy służą cienkie szablony
+.CW "file::CopyStatic<BUFFER_SIZE>"
+i
+.CW "dev::service::FileHashStatic<BUFFER_SIZE>" .
+Większy bufor oznacza mniej żądań do systemu plików.
+.PP
+Serwis
+.CW dev::service::FileHash
+otwiera urządzenie skrótu po nazwie podanej w konstruktorze (na przykład
+.CW "\"hash\"" )
+i czeka na odpowiedź za pomocą timera, więc w systemie musi działać zadanie timera (
+.CW driver::task::Timer ).
+Gdy urządzenie nie odpowie, operacja kończy się błędem.
+
+.subchapter "Programy konsoli"
+.PP
+Moduł
+.CW mdlwr::console
+zawiera programy do terminala z
+.B npos-console ,
+które korzystają z serwisów middleware zamiast wysyłać do systemu plików serię własnych żądań.
+Zachowują się jak ich linuksowe odpowiedniki:
+.CW "nazwa [-opcje] operand..." .
+.TS
+center box;
+lb lb
+lw(5.5c) lw(8.9c).
+Program	T{
+Działanie
+T}
+cp [-r] <źródło>... <cel>	T{
+kopiuje pliki, a z -r (lub -R) także katalogi. Gdy cel jest katalogiem, źródła trafiają do niego pod własnymi nazwami
+T}
+mv <źródło>... <cel>	T{
+przenosi pliki i katalogi, istniejący plik docelowy jest zastępowany
+T}
+rm [-rf] <ścieżka>...	T{
+usuwa pliki, a katalogi tylko z -r (razem z zawartością). Z -f brakująca ścieżka nie jest błędem
+T}
+sha256sum <plik>...	T{
+wypisuje skrót SHA-256 i nazwę każdego pliku
+T}
+.TE
+.PP
+Pliki są obsługiwane po kolei, a nieudany nie przerywa pozostałych. Błąd jest zgłaszany w postaci
+.CW "nazwa: akcja 'ścieżka': powód" ,
+a kod wyjścia programu jest niezerowy, jeśli którakolwiek operacja się nie powiodła.
+Wspólne zachowania są w klasach pomocniczych
+.CW console::utils::Command
+(parsowanie opcji i operandów, rozwiązywanie ścieżek względem katalogu bieżącego terminala, sprawdzanie typu wpisu)
+oraz
+.CW console::utils::Transfer
+(wspólna część
+.CW cp
+i
+.CW mv ).
+.PP
+Programy zależą od serwisów middleware działających w systemie, więc przed dodaniem programu do terminala trzeba uruchomić odpowiedni serwis, na przykład
+.CW sha256sum
+wymaga
+.CW dev::service::FileHash ,
+a
+.CW cp
+wymaga serwisów
+.CW file::Copy
+i
+.CW dir::Copy .
+
+.subchapter "Przykład użycia"
+.PP
+Fragment przykładu
+.CW examples/cli-mdlwr :
+serwisy działają w osobnych zadaniach, a programy są dodawane do terminala.
+.DS L
+.CW "npos::kernel::ipc::ServiceTaskStatic<16, 16, 5> fileTask(PRIORITY, systemBus);"
+.CW "scheduler.addTask(fileTask);  systemBus.addPort(fileTask);"
+.CW ""
+.CW "npos::mdlwr::fs::service::file::CopyStatic<256> fileCopy(fileTask);"
+.CW "fileTask.subscribe(fileCopy);"
+.CW "npos::mdlwr::dev::service::FileHashStatic<256> fileHash(fileTask, \"hash\");"
+.CW "fileTask.subscribe(fileHash);"
+.CW ""
+.CW "npos::mdlwr::console::program::Cp cp(terminalTask);"
+.CW "terminalTask.addProgram(cp);"
+.DE
+.PP
+Własną operację złożoną tworzy się, dziedzicząc po
+.CW fs::service::Operation<Request> ,
+definiując stany oczekiwania za pomocą szablonu
+.CW Await<Service, Response, TYPE>
+oraz implementując metodę
+.CW begin() ,
+która rozpoczyna operację, a każdą odpowiedź systemu plików przekazuje do metody obsługującej dany stan.
+Wiadomość żądania powinna mieć własny typ w zakresie
+.CW DRIVER_MESSAGE_TYPE
+(w przypadku aplikacji użytkownika:
+.CW USER_MESSAGE_TYPE ).
+
+.bp

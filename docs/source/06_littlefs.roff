@@ -1,0 +1,77 @@
+.chapter "System plików (npos-littlefs)"
+.PP
+Biblioteka
+.B npos-littlefs
+(katalog
+.CW npos-littlefs/libnpos/littlefs ,
+przestrzeń nazw
+.CW npos::littlefs )
+zawiera implementację systemu plików. Wiadomości, statusy i funkcje API, z których korzysta aplikacja, są w bibliotece
+.B npos-sys
+w module
+.CW sys::fs
+(rozdział
+.CW "API systemu (npos-sys)" ).
+Przestrzeń nazw biblioteki nie nazywa się
+.CW fs ,
+aby nie mylić jej z
+.CW sys::fs .
+Zawartość to wyłącznie
+.CW hal/
+(interfejsy pamięci) i
+.CW task/
+(zadanie systemu plików).
+
+.subchapter "Implementacja systemu plików"
+.PP
+Aktualnie implementacja systemu plików opiera się na pamięci flash i wykorzystuje bibliotekę littlefs do zarządzania strukturą katalogów i plików.
+System plików obsługuje otwieranie, odczyt, zapis, zamykanie, usuwanie, zmianę nazwy, pobieranie informacji o wpisie oraz tworzenie katalogów.
+
+.PP
+Implementacja systemu plików zrealizowana jest w zadaniu
+.CW "task::Littlefs" ,
+które jest jednocześnie portem na magistrali.
+OID pliku lub katalogu składa się z identyfikatora portu taska oraz lokalnego identyfikatora pliku lub katalogu w tablicy plików lub katalogów tego taska.
+Zadanie nie przydziela pamięci. Konstruktor przyjmuje kolejkę wiadomości oraz bufory na otwarte pliki i katalogi
+w postaci
+.CW "etl::span<File>"
+i
+.CW "etl::span<Dir>" :
+.DS L
+.CW "Littlefs(priority, messageQueue, bus, flash, icache, files, dirs)"
+.DE
+.PP
+Gdy bufory mają być zwykłymi tablicami, wystarcza cienki szablon
+.CW "task::LittlefsStatic<MESSAGE_SIZE, FILES>" ,
+który tworzy kolejkę wiadomości i tablice na
+.CW FILES
+plików oraz tyle samo katalogów:
+.DS L
+.CW "npos::littlefs::task::LittlefsStatic<32, 8> filesystem(PRIORITY, systemBus, flash, &icache);"
+.DE
+Otwarcie zbyt wielu plików lub katalogów w systemie skutkuje odpowiedzią
+.CW NO_MEMORY .
+
+.subsubchapter "Obsługa sprzętu"
+.PP
+Pamięć opisuje
+.CW littlefs::hal::Flash
+(blokowy dostęp do pamięci flash) i opcjonalnie
+.CW littlefs::hal::ICache
+(pamięć podręczna instrukcji jest wyłączana na czas programowania; zamiast niej można podać
+.CW nullptr ).
+Jeżeli montowanie się nie powiedzie, zadanie formatuje pamięć i montuje ją ponownie.
+
+.subsubchapter "Własna implementacja systemu plików"
+.PP
+Istnieje możliwość implementacji systemu plików w oparciu o inną bibliotekę niż 
+.I littlefs .
+Wymagane jest zachowanie spójności z wiadomościami
+.CW sys::fs::msg ,
+dzięki czemu aplikacja i middleware nie zauważą różnicy.
+Możliwe jest także utworzenie w systemie więcej niż jednej instancji systemu plików (np. system plików na pamięci RAM i FLASH jednocześnie, lub kilka
+układów pamięci jednocześnie).
+Autor rekomenduje rozróżnianie instancji systemu poprzez ścieżki do katalogów głównych poszczególnych instancji (np. /flash/plik.txt i /ram/plik.txt).
+W ten sposób użytkownik może wysyłać wiadomości rozgłoszeniowe Open do wszystkich instancji, a odpowiadać będzie ten system plików, którego katalog główny odpowiada ścieżce podanej w żądaniu.
+
+.bp

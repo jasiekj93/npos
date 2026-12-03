@@ -1,0 +1,29 @@
+.chapter "Emulator (npos-driver-emulator)"
+.PP
+Biblioteka
+.B npos-driver-emulator
+(katalog
+.CW npos-driver-emulator/libnpos/driver/emulator ,
+przestrzeń nazw
+.CW npos::driver::emulator )
+zawiera implementacje HAL do uruchamiania systemu na komputerze:
+Flash, ICache, Led, Rtc, SystemTick, Hash, UartInterrupt, UartPolling,
+BackupRegisters, Power, Watchdog, InterconnectUart (para połączonych portów szeregowych)
+oraz ConsoleUart (stdin i stdout).
+Klasy implementują interfejsy z
+.CW npos::driver::hal
+oraz
+.CW npos::littlefs::hal ,
+a nagłówki dołącza się jako
+.CW <libnpos/driver/emulator/Plik.hpp> .
+Biblioteka jest przeznaczona tylko do programów na komputer, a na urządzeniu docelowym zastępuje ją implementacja HAL mikrokontrolera.
+.PP
+Mocki, które coś wypisują, mają argument konstruktora
+.CW verbose
+(domyślnie wyłączony). Wydruki są włączane tylko w programach przykładowych, a testy
+jednostkowe są ciche.
+.PP
+ConsoleUart zwraca dane tak szybko, jak są dostępne, a resztę bufora wypełnia zerami,
+co terminal ignoruje.
+
+.so blankPage.roff

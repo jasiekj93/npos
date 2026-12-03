@@ -1,0 +1,139 @@
+.chapter "Organizacja projektu, testy i przykłady"
+.subchapter "Biblioteki"
+.PP
+Podział na biblioteki opisuje rozdział
+.CW "Biblioteki systemu" .
+Główny
+.CW Makefile
+buduje je w kolejności zależności (
+.CW library_names ),
+a zależności są wpisane w jego końcówce, na przykład
+.CW "npos-mdlwr: npos-console npos-littlefs npos-driver npos-sys npos-kernel" .
+Wszystkie biblioteki są statyczne i mają ten sam układ: implementacje w plikach
+.CW .cpp ,
+a w nagłówkach interfejsy, struktury wiadomości i cienkie szablony
+.CW Static .
+Zależności zewnętrzne to ETL (nagłówki) i littlefs. Biblioteki nie przydzielają pamięci. Kontenery, kolejki i pule podaje użytkownik.
+.PP
+Linkując program, bibliotek używa się od zależnych do zależności, na przykład
+.CW "-lnpos-mdlwr -lnpos-console -lnpos-littlefs -lnpos-driver -lnpos-driver-emulator -lnpos-sys -lnpos-kernel -llittlefs" .
+Kolejność ma znaczenie, ponieważ linker przegląda biblioteki statyczne jeden raz.
+.subchapter "Testy jednostkowe"
+.PP
+Testy są napisane w CppUTest. Każda biblioteka ma własny katalog
+.CW tests
+z podkatalogami odpowiadającymi modułom i własnym programem testowym
+.CW testnpos-nazwa :
+.IP_dot
+.CW npos-kernel
+-
+.CW ipc ,
+.CW nps ;
+.IP_dot
+.CW npos-sys
+-
+.CW dev ,
+.CW fs ,
+.CW log ;
+.IP_dot
+.CW npos-console
+-
+.CW console ;
+.IP_dot
+.CW npos-littlefs
+-
+.CW task ;
+.IP_dot
+.CW npos-driver
+-
+.CW driver ;
+.IP_dot
+.CW npos-mdlwr
+-
+.CW console ,
+.CW dev ,
+.CW fs ;
+.IP_dot
+.CW npos-driver-emulator
+- test pary portów
+.CW InterconnectUart .
+.LP
+Testy uruchamia Makefile z głównego katalogu przy budowaniu biblioteki, a niepowodzenie testu przerywa budowanie.
+.IP_dot
+Plik testowy modułu ma nazwę
+.CW Moduł.test.cpp
+i leży w katalogu odpowiadającym modułowi.
+.IP_dot
+Pliki obiektowe są nazywane bez katalogu, a w bibliotece jest jeden program testowy, więc nazwa testu musi być
+unikalna w całej bibliotece. Gdy dwa moduły mają tę samą nazwę, do nazwy testu dodaje się przyrostek
+(na przykład
+.CW ApiDev.test.cpp ,
+.CW ApiFs.test.cpp ,
+.CW OpenDev.test.cpp ,
+.CW DirOpen.test.cpp ,
+.CW TimerTask.test.cpp ).
+.IP_dot
+Katalogi z testami są wymienione w
+.CW tests/Makefile
+biblioteki jako kolejne wzorce
+.CW wildcard .
+Nowy podkatalog z testami trzeba tam dopisać, w przeciwnym razie jego testy nie zostaną skompilowane.
+.IP_dot
+Atrapy są w
+.CW tests/mock
+danej biblioteki i obejmują tylko to, czego jej testy potrzebują.
+Biblioteka testuje swój kod na atrapach zależności, a nie na ich prawdziwych implementacjach (na przykład
+.CW npos-mdlwr
+używa atrapy systemu plików
+.CW mock::Filesystem ,
+a
+.CW npos-driver
+atrap HAL w stylu
+.CW FakeLed ,
+.CW FakeRtc ,
+.CW FakeUart ).
+Powtarzające się atrapy (
+.CW RecordingApi ,
+.CW FakeBus ,
+.CW RamFlash )
+są osobno w każdej bibliotece, aby nie wiązać testów z innymi bibliotekami.
+.IP_dot
+Nagłówki projektu należy dołączać przed
+.CW CppUTest/TestHarness.h ,
+ponieważ ten nagłówek podmienia operator
+.CW new .
+.subchapter "Dokumentacja"
+.PP
+Dokumentację buduje się poleceniem
+.CW "make -C docs" .
+Źródłami są pliki rozdziałów
+.CW docs/source/NN_nazwa.roff
+łączone w
+.CW main.roff ,
+a wynikiem jest
+.CW docs/manual.pdf .
+.subchapter "Przykłady"
+.PP
+Katalog
+.CW examples
+zawiera programy korzystające z bibliotek systemu i emulatora: blinking-led, get-time, compute-hash, uart-read-write,
+filesystem, dual-system, cli (terminal na stdin i stdout, na przykład
+.CW "printf 'ls\\\\n' | ./bin/Pc32/debug/cli.elf" )
+oraz cli-mdlwr (jak cli, z programami
+.CW cp ,
+.CW mv ,
+.CW rm
+i
+.CW sha256sum
+z
+.B npos-mdlwr ).
+Biblioteki, z którymi program jest linkowany, wymienia się w jego
+.CW Makefile
+w
+.CW required_libraries
+(od zależnych do zależności), a program buduje się z głównego katalogu (
+.CW "make programs" ).
+Wskazówka: polecenia podawane przez potok należy rozdzielać pauzami, ponieważ terminal
+ignoruje bajty wpisane w trakcie działania programu. W
+.CW sha256sum
+z emulatorem skrót jest atrapą, więc wypisuje same zera.

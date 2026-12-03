@@ -1,0 +1,191 @@
+.chapter "Biblioteki systemu"
+.PP
+System NPOS składa się z kilku bibliotek, które aplikacja dołącza według potrzeb. Każda biblioteka ma katalog
+.CW npos-nazwa
+z podkatalogami
+.CW libnpos/nazwa ,
+.CW tests
+i własnym
+.CW Makefile .
+Nagłówki dołącza się jako
+.CW <libnpos/biblioteka/moduł/Plik.hpp> ,
+a przestrzeń nazw odpowiada ścieżce, na przykład plik
+.CW libnpos/sys/fs/Api.hpp
+definiuje
+.CW npos::sys::fs::api .
+
+.subchapter "Przegląd"
+.TS
+center box;
+lb lb lb
+lw(3.6c) lw(3.9c) lw(7c).
+Biblioteka	T{
+Przestrzeń nazw
+T}	T{
+Zawartość
+T}
+npos-kernel	T{
+npos::kernel
+T}	T{
+planista (nps), komunikacja międzyprocesowa (ipc), klasy Kernel i KernelStatic
+T}
+npos-sys	T{
+npos::sys
+T}	T{
+API systemu: wiadomości i funkcje do obsługi urządzeń (dev), plików (fs) i logowania (log)
+T}
+npos-driver	T{
+npos::driver
+T}	T{
+interfejsy HAL, serwisy urządzeń, obsługa przerwań, timer, zadania idle i watchdog
+T}
+npos-littlefs	T{
+npos::littlefs
+T}	T{
+system plików oparty o littlefs i interfejsy HAL pamięci flash
+T}
+npos-console	T{
+npos::console
+T}	T{
+terminal tekstowy, programy i funkcje pomocnicze do tekstu
+T}
+npos-mdlwr	T{
+npos::mdlwr
+T}	T{
+middleware: operacje na plikach i katalogach oraz suma kontrolna pliku, wraz z programami konsoli
+T}
+npos-driver-emulator	T{
+npos::driver::emulator
+T}	T{
+atrapy HAL do uruchamiania systemu na komputerze
+T}
+.TE
+.PP
+Biblioteka
+.B npos
+(katalog
+.CW npos/libnpos )
+jest dawnym, jednolitym wydaniem systemu. Jest nadal budowana, ponieważ używa jej kod, który nie został
+jeszcze przeniesiony na nowe biblioteki. Zachowuje też plik
+.CW libnpos/Version.hpp
+z numerem wersji całego systemu (
+.CW npos::VERSION ).
+
+.subchapter "Zależności"
+.PP
+Zależności między bibliotekami są jednokierunkowe. Zależność dopisuje się w głównym
+.CW Makefile ,
+a przy linkowaniu biblioteki podaje się od zależnych do zależności.
+.IP_dot
+.B npos-kernel
+nie zależy od żadnej biblioteki NPOS. Jedyne zależności zewnętrzne to ETL i, w testach, CppUTest.
+.IP_dot
+.B npos-sys
+zależy od
+.B npos-kernel .
+.IP_dot
+.B npos-driver ,
+.B npos-littlefs
+i
+.B npos-console
+zależą od
+.B npos-sys
+i
+.B npos-kernel .
+Nie zależą od siebie nawzajem.
+.IP_dot
+.B npos-mdlwr
+zależy od
+.B npos-console
+(programy i funkcje pomocnicze do tekstu) oraz od
+.B npos-driver
+(rozmiar skrótu sprzętowego), a poprzez nie od
+.B npos-sys
+i
+.B npos-kernel .
+Testy integracyjne middleware używają dodatkowo
+.B npos-littlefs ,
+dlatego jest ona wpisana w zależności w głównym
+.CW Makefile .
+.IP_dot
+.B npos-driver-emulator
+zależy od
+.B npos-driver ,
+.B npos-littlefs ,
+.B npos-sys
+i
+.B npos-kernel ,
+ponieważ implementuje ich interfejsy HAL. Aplikacja docelowa go nie dołącza, w jej miejsce wchodzi
+implementacja HAL dla danego mikrokontrolera.
+.PP
+Dzięki temu serwis użytkownika, który tylko wysyła wiadomości do urządzeń i plików, potrzebuje wyłącznie
+.B npos-sys
+i
+.B npos-kernel :
+nie musi znać ani sterownika, ani systemu plików, ani konsoli. Te elementy mogą być wymieniane, na przykład
+na innej płytce, bez zmian w aplikacji.
+
+.subchapter "Jądro (Kernel)"
+.PP
+Każdy system potrzebuje magistrali i schedulera. Klasa
+.CW kernel::Kernel
+jest prostym kontenerem na referencje do
+.CW SystemBus
+i
+.CW Scheduler
+(metody
+.CW getBus()
+oraz
+.CW getScheduler() ).
+Szablon
+.CW "kernel::KernelStatic<PORTS, POOL_SIZE, MAX_TASKS>"
+sam tworzy obie składowe i przyjmuje identyfikator pierwszego portu:
+.DS L
+.CW "npos::kernel::KernelStatic<16, 64, 16> kernel(0);"
+.CW "kernel.getScheduler().addTask(task);"
+.CW "kernel.getBus().addPort(task);"
+.DE
+
+.subchapter "Zasada podziału na hpp i cpp"
+.PP
+Implementacje są w plikach
+.CW .cpp ,
+tak aby rozmiar programu nie zależał od liczby miejsc, w których nagłówek jest dołączany.
+W nagłówkach pozostają jedynie cienkie interfejsy (
+.CW Bus ,
+.CW Port ,
+HAL), proste struktury danych (wiadomości,
+.CW Oid ,
+.CW MessageStore )
+oraz małe zadania, w których szybkość ma znaczenie (
+.CW Idle ,
+.CW Watchdog ).
+Klasy, które potrzebują buforów, są bezszablonowe i przyjmują je jako
+.CW etl::span
+lub referencje do kontenerów
+.CW ...Int ,
+a nagłówek dodaje cienki szablon z sufiksem
+.CW Static ,
+który zawiera bufory jako
+.CW etl::array
+(na przykład
+.CW SchedulerStatic ,
+.CW SystemBusStatic ,
+.CW ServiceTaskStatic ,
+.CW LittlefsStatic ,
+.CW TerminalStatic ,
+.CW TimerStatic ,
+.CW InterruptServiceTaskStatic ).
+Dzięki temu rozmiar buforów ustala się przy tworzeniu instancji, a kod klasy jest kompilowany jednokrotnie.
+.PP
+Obiekty plików
+.CW .cpp
+są w katalogu budowania nazywane bez katalogu, więc nazwy plików w obrębie jednej biblioteki muszą być unikalne
+(na przykład
+.CW ApiDev.cpp
+i
+.CW ApiFs.cpp
+w
+.B npos-sys ).
+
+.bp

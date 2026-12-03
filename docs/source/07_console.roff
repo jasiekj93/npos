@@ -1,21 +1,28 @@
-.chapter "Terminal"
+.chapter "Terminal (npos-console)"
 .PP
-Moduł
-.B cli
-biblioteki
-.B npos
+Biblioteka
+.B npos-console
 (katalog
-.CW npos/libnpos/cli )
-zawiera terminal tekstowy oraz programy uruchamiane z jego linii poleceń.
+.CW npos-console/libnpos/console ,
+przestrzeń nazw
+.CW npos::console )
+zawiera terminal tekstowy oraz programy uruchamiane z jego linii poleceń. Zależy od
+.B npos-sys
+i
+.B npos-kernel :
+do urządzeń, plików i logów odwołuje się wyłącznie przez wiadomości
+.CW sys .
 .subchapter "Terminal"
 .PP
 Zadanie
-.CW cli::task::Terminal
+.CW console::task::Terminal
 (wzorowane na zadaniu timera: zadanie, port i kolejka wiadomości) otwiera urządzenie wskazane nazwą i wysyła do niego
 .CW Transciever
 w trybie odczytu na do 64 bajtów. Każdy odebrany bajt jest naciśnięciem klawisza.
 Wyjście jest kolejkowane i wysyłane porcjami, a gdy poprzedni zapis jeszcze trwa,
-dane czekają w buforze.
+dane czekają w buforze. Terminal jest klasą bezszablonową, a bufory (programy, nazwy, pula tekstów logów, kolejki)
+podaje się przez referencje lub przez cienki szablon
+.CW "TerminalStatic<...>" .
 .PP
 Przy uruchomieniu zadania (
 .CW initialize() )
@@ -23,9 +30,9 @@ terminal kolejkuje powitanie z wersją systemu z
 .CW npos::VERSION ,
 które trafia na wyjście zaraz po otwarciu urządzenia i przed pierwszym znakiem zachęty.
 Terminal nie czeka na podłączenie konsoli, bo interfejs
-.CW hal::UartPolling
+.CW driver::hal::UartPolling
 i
-.CW hal::UartInterrupt
+.CW driver::hal::UartInterrupt
 nie udostępnia informacji o połączeniu.
 .IP_dot
 Edycja linii: backspace, Delete, Home, End, strzałki lewo i prawo, Ctrl-A, Ctrl-E,
@@ -38,7 +45,7 @@ Historia pamięta pięć ostatnich poleceń, a strzałki w górę i w dół ją 
 przywracając linię rozpoczętą przed wejściem w historię.
 .IP_dot
 Log odebrany jako
-.CW cli::msg::SYSLOG
+.CW sys::log::msg::SYSLOG
 jest wypisywany nad edytowaną linią: terminal kasuje linię, wypisuje log w postaci
 .CW "[{port:serwis} poziom] tekst"
 i rysuje linię ponownie wraz z kursorem. Wykrzykniki
@@ -63,31 +70,25 @@ i dopiero wtedy kolejkuje wiadomość. Slot jest zwalniany po obsłużeniu logu.
 tekst jest za długi albo kolejka jest pełna, log jest odrzucany.
 .subchapter "Logi"
 .PP
-Logowanie należy do modułu cli i nie wymaga zmian w ipc. Serwis loguje przez
-.CW cli::api::syslog()
-i strumień
-.CW cli::utils::LogStream :
-.DS L
-.CW "cli::api::syslog(*this, cli::log::WARNING) << \"napięcie \" << 12 << cli::log::endl;"
-.DE
-.PP
-Strumień składa tekst w buforze o stałym rozmiarze
-.CW ( MAX_MESSAGE_LENGTH
-= 128 znaków) i obsługuje napisy, liczby, wartości logiczne oraz bajty zapisywane szesnastkowo.
-Zbyt długi tekst ustawia flagę przepełnienia i dalsze dopiski są ignorowane. Dopiero
-.CW cli::log::endl
-wysyła wiadomość
-.CW cli::msg::Syslog
-(poziom, Oid nadawcy, flaga przepełnienia i tekst) przez
-.CW Api
-serwisu. Wiadomość jest rozgłoszeniem, więc trafia do portów, które akceptują jej typ,
-z pominięciem portu nadawcy. Zapomniane
-.CW endl
-oznacza, że wpis nie zostanie wysłany.
+Terminal jest odbiorcą logów (zob. rozdział
+.CW "API systemu (npos-sys)" ,
+podrozdział
+.CW "Logowanie (sys::log)" ).
+Przy inicjalizacji ustawia
+.CW sys::log::api::recipient
+na własny adres, a poza wiadomościami
+.CW Syslog
+obsługuje też
+.CW RegisterName :
+zarejestrowana nazwa serwisu jest wypisywana w logu zamiast numerów portu i serwisu.
+Strumień
+.CW sys::log::LogStream
+składa tekst i wysyła go dopiero po
+.CW sys::log::endl .
 .subchapter "Programy"
 .PP
 Program (
-.CW cli::Program )
+.CW console::Program )
 jest serwisem. Terminal nie subskrybuje go do zadania, tylko przekazuje mu odpowiedzi
 działającego programu. Program implementuje
 .CW start(host, args) ,
@@ -138,6 +139,15 @@ T}
 mkdir <katalog>	T{
 tworzy katalog
 T}
+rm <plik>	T{
+usuwa plik
+T}
+rmdir <katalog>	T{
+usuwa pusty katalog
+T}
+hexdump <plik>	T{
+wypisuje zawartość pliku szesnastkowo wraz z ASCII
+T}
 random <rozmiar> [> | >> <plik>] T{
 losuje bajty i wypisuje je szesnastkowo albo zapisuje surowe do pliku
 T}
@@ -152,15 +162,36 @@ ma generator, który zachowuje stan między uruchomieniami, więc każde wywoła
 jest stałe, więc po każdym uruchomieniu systemu ciąg jest ten sam.
 Program
 .CW date
-otwiera zegar o nazwie
-.CW Config::clockDevice
-(domyślnie
+otwiera zegar o nazwie podanej w konstruktorze (na przykład
 .CW clock )
 i wysyła
-.CW dev::msg::Clock .
+.CW sys::dev::msg::Clock .
 Na otwarcie urządzenia, które nie istnieje, nikt nie odpowiada, więc program rejestruje timer i po
 1000 tyknięciach kończy z błędem. Czas jest czasem UTC, a funkcje przeliczające znacznik czasu na datę
 i z powrotem są w
-.CW cli::utils::text .
+.CW console::utils::text .
+.PP
+Programy
+.CW rm
+i
+.CW rmdir
+z tej biblioteki usuwają pojedynczy plik lub pusty katalog. Programy
+.CW cp ,
+.CW mv
+i
+.CW sha256sum
+oraz
+.CW rm
+z opcjami
+.CW -r
+i
+.CW -f
+(zastępujący prostszy
+.CW rm
+z tej biblioteki) są w bibliotece
+.B npos-mdlwr
+(rozdział
+.CW "Middleware (npos-mdlwr)" ).
+Nazwy programów w terminalu powinny być unikalne, więc dodaje się tylko jeden z nich.
 
 .so blankPage.roff

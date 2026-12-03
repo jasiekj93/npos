@@ -3,9 +3,11 @@
 Moduł
 .B ipc
 biblioteki
-.B npos
+.B npos-kernel
 (katalog
-.CW npos/libnpos/ipc )
+.CW npos-kernel/libnpos/kernel/ipc ,
+przestrzeń nazw
+.CW npos::kernel::ipc )
 definiuje wiadomości, adresowanie oraz magistralę łączącą zadania.
 
 W systemie zastosowano rozdzielenie mechanizmu podziału czasu
@@ -114,6 +116,28 @@ zdefiniowano zakresy typów wiadomości:
 .CW "USER_MESSAGE_TYPE = 0x0500;"
 .DE
 
+.PP
+Zakresy są używane przez biblioteki w następujący sposób:
+.IP_dot
+.CW DEVICE_MESSAGE_TYPE
+- wiadomości urządzeń
+.CW sys::dev::msg ;
+.IP_dot
+.CW DRIVER_MESSAGE_TYPE
+- wiadomości middleware
+.CW mdlwr::fs::msg
+i
+.CW mdlwr::dev::msg ;
+.IP_dot
+.CW FILESYSTEM_MESSAGE_TYPE
+- wiadomości systemu plików
+.CW sys::fs::msg ;
+.IP_dot
+.CW CLI_MESSAGE_TYPE
+- wiadomości logowania
+.CW sys::log::msg .
+Nazwa pochodzi z czasów, gdy logi należały do terminala, i została zachowana ze względu na zgodność.
+
 Użytkownik powinien definiować własne typy wiadomości w zakresie od
 .CW USER_MESSAGE_TYPE
 do
@@ -156,9 +180,10 @@ powinno za pomocą przygotowanych funkcji dostępowych (getterów i setterów).
 
 .PP
 Przykłady definicji własnych wiadomości znajdują się w folderach 
-.CW "libnpos/dev/msg" ,
-.CW "libnpos/fs/msg" ", czy"
-.CW "libnpos/cli/msg" .
+.CW "npos-sys/libnpos/sys/dev/msg" ,
+.CW "npos-sys/libnpos/sys/fs/msg" ", "
+.CW "npos-sys/libnpos/sys/log/msg" ", czy"
+.CW "npos-mdlwr/libnpos/mdlwr/fs/msg" .
 
 .subchapter "Serwisy"
 .PP
@@ -210,9 +235,9 @@ gdyż skutkuje to błędnym adresowaniem OID serwisu.
 
 .PP
 Przykłady implementacji serwisów znajdują się w folderach 
-.CW "libnpos/dev/service" ", "
-.CW "libnpos/fs/service" ", "
-.CW "libnpos/cli/service" " lub w przykładach w folderze "
+.CW "npos-driver/libnpos/driver/service" ", "
+.CW "npos-mdlwr/libnpos/mdlwr/fs/service" ", "
+.CW "npos-mdlwr/libnpos/mdlwr/dev/service" " lub w przykładach w folderze "
 .CW "examples" .
 
 .subsubchapter "Maszyny stanów"
@@ -296,8 +321,10 @@ Dodatkowo w przypadku wiadomości rozgłoszeniowych wszystkie porty odbiorcze op
 
 .PP
 Mechanizm globalnej alokacji wymusza stosowanie jednak pewnych zasad przy obsłudze wiadomości.
-Przykładowo, w module 
-.CW "dev"
+Przykładowo, w bibliotece
+.B npos-sys
+w module
+.CW "sys::dev"
 zdefiniowana jest wiadomość 
 .CW Open
 służąca do odkrywania OID urządzeń. 

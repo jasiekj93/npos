@@ -1,0 +1,268 @@
+.chapter "API systemu (npos-sys)"
+.PP
+Biblioteka
+.B npos-sys
+(katalog
+.CW npos-sys/libnpos/sys ,
+przestrzeń nazw
+.CW npos::sys )
+definiuje to, co aplikacja wysyła do systemu i co z niego odbiera: wiadomości oraz funkcje do ich wysyłania.
+Nie zawiera żadnej obsługi tych wiadomości, tę zapewniają inne biblioteki:
+.B npos-driver
+(urządzenia),
+.B npos-littlefs
+(system plików) i
+.B npos-console
+(odbiór logów). Biblioteka zależy tylko od
+.B npos-kernel .
+.PP
+Serwis użytkownika, który korzysta z urządzeń, plików i logów, dołącza więc wyłącznie
+.B npos-sys
+i
+.B npos-kernel
+i nie wie, jaki sterownik, system plików lub terminal obsłuży jego żądanie. Dzięki temu ta sama aplikacja
+działa na komputerze, na płytce Nucleo i na docelowym urządzeniu, a zmienia się tylko zestaw bibliotek dołączonych
+do programu.
+.PP
+Biblioteka ma trzy moduły, a każdy z nich ma podobną budowę:
+.IP_dot
+.CW msg/
+- struktury wiadomości (dziedziczące po
+.CW kernel::ipc::Message ),
+typy wiadomości w
+.CW Type.hpp
+oraz statusy;
+.IP_dot
+.CW Api.hpp
+- funkcje do wysyłania żądań (w przestrzeni
+.CW api ),
+których implementacje są w plikach
+.CW ApiDev.cpp ,
+.CW ApiFs.cpp
+i
+.CW ApiLog.cpp .
+.PP
+Funkcje API przyjmują jako pierwszy argument serwis nadawcy (
+.CW kernel::ipc::Service& sender ),
+przez którego
+.CW Api
+żądanie trafia na magistralę. Autor rekomenduje wywoływanie funkcji API do wysyłania żądań, co pozwala na zgodność
+aplikacji użytkownika w przypadku zmian w wiadomościach.
+.PP
+Przetwarzanie odpowiedzi wymaga sprawdzenia typu wiadomości
+.CW ( kernel::ipc::Message::Type ),
+rzutowania jej na odpowiednią strukturę z
+.CW msg ,
+a następnie skorzystania z getterów i setterów udostępnionych przez tę strukturę.
+Istotnym elementem jest sprawdzenie statusu wiadomości, gdyż serwisy jedynie zgłaszają błędy,
+ale to po stronie użytkownika spoczywa odpowiedzialność za ich obsłużenie w ramach pisanej aplikacji.
+
+.subchapter "Urządzenia (sys::dev)"
+.PP
+Urządzenie jest identyfikowane nazwą. Klient wysyła rozgłoszeniowe
+.CW sys::dev::msg::Open
+(funkcja
+.CW sys::dev::api::open() ).
+Odpowiada serwis o pasującej nazwie, przekazując w
+.CW getOpened()
+swój Oid. Dalsze żądania są kierowane już bezpośrednio do tego Oid, dzięki czemu nie
+obciążają magistrali rozgłoszeniami. Urządzenie zamyka się wiadomością
+.CW Close .
+.TS
+center box;
+lb lb lb
+lw(3.2c) lw(4.6c) lw(6.6c).
+Wiadomość	T{
+Funkcje API
+T}	T{
+Znaczenie
+T}
+Open, Close	T{
+open(), close()
+T}	T{
+odnalezienie urządzenia po nazwie i zamknięcie go
+T}
+Clock	T{
+getTime(), setTime()
+T}	T{
+odczyt i ustawienie czasu (Timestamp, UTC)
+T}
+Led	T{
+ledOn(), ledOff(), ledToggle()
+T}	T{
+sterowanie diodą o podanym numerze
+T}
+Hash	T{
+hashCompute(), hashAccumulate(), hashAccumulateEnd()
+T}	T{
+liczenie skrótu jednym żądaniem albo porcjami
+T}
+BackupRegisters	T{
+backupRead(), backupWrite()
+T}	T{
+odczyt i zapis rejestrów podtrzymywanych
+T}
+Transciever	T{
+transcieverRead(), transcieverWrite()
+T}	T{
+odczyt i zapis bajtów na porcie szeregowym
+T}
+Timer	T{
+timerRegister()
+T}	T{
+rejestracja zdarzenia jednorazowego (SINGLE_SHOT) lub cyklicznego (REPEATING) co zadaną liczbę tyknięć
+T}
+.TE
+.PP
+Typy
+.CW Tick
+i
+.CW Timestamp
+(plik
+.CW sys/dev/Tick.hpp ,
+.CW sys/dev/Timestamp.hpp )
+opisują odpowiednio czas systemowy w tyknięciach i czas kalendarzowy.
+.IP
+.B WAŻNE!
+W przypadku definiowania własnych wiadomości do obsługi peryferiów, które nie są zdefiniowane w module
+.CW sys::dev::msg ,
+należy korzystać z typów w zakresie
+.CW USER_MESSAGE_TYPE
+i unikać konfliktów z typami zdefiniowanymi w systemie.
+
+.subchapter "System plików (sys::fs)"
+.TS
+center box;
+lb lb
+lw(5.5c) lw(8c).
+Wiadomość	T{
+Znaczenie
+T}
+file::Open	T{
+otwarcie pliku z flagami (READ_ONLY, WRITE_ONLY, CREATE, TRUNCATE, APPEND, EXCLUSIVE)
+T}
+file::Read, file::Write	T{
+odczyt i zapis do bufora użytkownika
+T}
+file::Close	T{
+zamknięcie pliku
+T}
+file::Remove	T{
+usunięcie pliku
+T}
+dir::Open, dir::Close	T{
+otwarcie i zamknięcie katalogu
+T}
+dir::Read	T{
+odczyt kolejnego wpisu (typ, rozmiar, nazwa do 64 znaków)
+T}
+dir::Make	T{
+utworzenie katalogu
+T}
+dir::Remove	T{
+usunięcie pustego katalogu
+T}
+Stat	T{
+typ i rozmiar pliku lub katalogu o podanej ścieżce (struktura Info)
+T}
+Rename	T{
+zmiana nazwy i przeniesienie pliku lub katalogu
+T}
+.TE
+.PP
+Otwarcie zwraca Oid pliku lub katalogu. Odczyt katalogu kończy status
+.CW END_OF_DIRECTORY ;
+wpisy
+.CW .
+i
+.CW ..
+nie są zwracane. Otwarcie zbyt wielu plików lub katalogów w systemie skutkuje odpowiedzią
+.CW NO_MEMORY .
+Statusy (plik
+.CW sys/fs/msg/Status.hpp )
+są wspólne dla wszystkich wiadomości systemu plików, status
+.CW SUCCESS
+ma wartość zero.
+.PP
+Funkcje
+.CW sys::fs::api::stat() ,
+.CW rename() ,
+a także
+.CW api::file::open() ,
+.CW close() ,
+.CW read() ,
+.CW write() ,
+.CW remove()
+oraz
+.CW api::dir::open() ,
+.CW close() ,
+.CW read() ,
+.CW make() ,
+.CW remove()
+wysyłają żądania do systemu plików. Żądania skierowane do plików i katalogów trafiają bezpośrednio do właściciela
+Oid zwróconego przy otwarciu. Plik
+.CW sys/fs/Flags.hpp
+zawiera flagi otwarcia, a
+.CW sys/fs/Info.hpp
+strukturę opisującą wpis (typ, rozmiar i nazwa).
+.PP
+Szczegóły implementacji systemu plików opisane są w rozdziale
+.CW "System plików (npos-littlefs)" .
+Operacje, które wymagają serii żądań (kopiowanie, przenoszenie i usuwanie katalogów z zawartością),
+zapewnia warstwa middleware (rozdział
+.CW "Middleware (npos-mdlwr)" ).
+
+.subchapter "Logowanie (sys::log)"
+.PP
+Logowanie należy do biblioteki
+.B npos-sys
+i nie wymaga zmian w
+.B npos-kernel .
+Serwis loguje przez
+.CW sys::log::api::syslog()
+i strumień
+.CW sys::log::LogStream :
+.DS L
+.CW "sys::log::api::syslog(*this, sys::log::WARNING) << \"napięcie \" << 12 << sys::log::endl;"
+.DE
+.PP
+Poziomy logów (
+.CW sys::log::Level )
+to
+.CW DEBUG ,
+.CW INFO ,
+.CW WARNING
+i
+.CW ERROR .
+Strumień składa tekst w buforze o stałym rozmiarze
+.CW ( MAX_MESSAGE_LENGTH
+= 128 znaków) i obsługuje napisy, liczby, wartości logiczne oraz bajty zapisywane szesnastkowo.
+Zbyt długi tekst ustawia flagę przepełnienia i dalsze dopiski są ignorowane. Dopiero
+.CW sys::log::endl
+wysyła wiadomość
+.CW sys::log::msg::Syslog
+(poziom, Oid nadawcy, flaga przepełnienia i tekst) przez
+.CW Api
+serwisu. Zapomniane
+.CW endl
+oznacza, że wpis nie zostanie wysłany.
+.PP
+Adres odbiorcy logów to zmienna
+.CW sys::log::api::recipient .
+Ustawia ją serwis, który logi zbiera (terminal z biblioteki
+.B npos-console
+robi to przy inicjalizacji). Gdy nikt jej nie ustawił, ma wartość
+.CW NULL_OID ,
+więc wiadomość jest rozgłoszeniem i trafia do portów, które akceptują jej typ, z pominięciem portu nadawcy.
+.PP
+Wiadomość
+.CW sys::log::msg::RegisterName
+(funkcja
+.CW sys::log::api::registerName() )
+pozwala serwisowi zarejestrować nazwę, którą odbiorca logów wyświetla zamiast numeru portu i serwisu.
+.PP
+Typy wiadomości logowania leżą w zakresie
+.CW CLI_MESSAGE_TYPE ,
+ponieważ logi należały kiedyś do terminala. Nazwa została zachowana ze względu na zgodność.
+
+.bp
