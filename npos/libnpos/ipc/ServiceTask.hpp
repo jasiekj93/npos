@@ -130,7 +130,12 @@ namespace npos::ipc
             if(message.recipient.portId == getId())
                 dispatchRequest(message);
             else
+            {
+                if(message.recipient == NULL_OID)
+                    dispatchRequest(message);
+
                 bus.send(message);
+            }
         }
 
         void respond(Message& message) override
@@ -149,14 +154,18 @@ namespace npos::ipc
     protected:
         void dispatchRequest(Message& message)
         {
-            auto serviceId = message.recipient.serviceId;
+            auto recipientId = message.recipient.serviceId;
 
-            if(serviceId == NULL_SERVICE)
+            if(recipientId == NULL_SERVICE)
             {
                 bool handled = false;
 
                 for (auto& service : services)
                 {
+                    // Skip the service that sent the message to avoid handling its own request.
+                    if(service->getOid() == message.sender)
+                        continue;
+
                     if (service->acceptsRequest(message.type))
                     {
                         service->handleRequest(message);
@@ -168,12 +177,12 @@ namespace npos::ipc
                 if(not handled and message.recipient.portId != NULL_PORT)
                     rejectRequest(message);
             }
-            else if(serviceId >= services.size())
+            else if(recipientId >= services.size())
                 rejectRequest(message);
-            else if(services[serviceId]->acceptsRequest(message.type))
-                services[serviceId]->handleRequest(message);
+            else if(services[recipientId]->acceptsRequest(message.type))
+                services[recipientId]->handleRequest(message);
             else
-                rejectRequest(message, services[serviceId]);
+                rejectRequest(message, services[recipientId]);
         }
 
         void dispatchResponse(Message& message)
