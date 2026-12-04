@@ -25,6 +25,9 @@ CppUTest \
 littlefs \
 
 external_build_options = \
+PLATFORM=$(PLATFORM) \
+BUILD=$(BUILD) \
+libraries \
 
 # Project internal libraries
 internal_library_names = \

@@ -53,7 +53,7 @@ export external_library_flags = \
 #	e.g. if link flag is '-L$(external_dir)/libFoo/lib'
 #	write 'libFoo/lib'
 export external_library_paths = \
-littlefs/lib/Pc32/debug \
+littlefs/lib/Pc32/$(BUILD) \
 
 # Install configuration
 installed_include_files = \
